@@ -1,5 +1,6 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 CLI for the Flute payments platform
@@ -19,7 +20,8 @@ Commands:
   pos                POS transaction operations (create [--wait], reversal [--wait], get, list, cancel, print-receipt)
   settlements        Settlement batch operations (list, get, close)
   settings           Account settings operations (payment-config, contact-info, autofill, update-autofill)
-  api-keys           Merchant API key operations (create, list, revoke)
+  merchants          The merchants a partner account manages (list)
+  api-keys           Partner API key operations on managed merchants (create, list, revoke)
   applications       Merchant application operations (create, list)
   pricing-templates  Pricing template operations (list)
   users              User operations (list, schedule-as, split-profiles)

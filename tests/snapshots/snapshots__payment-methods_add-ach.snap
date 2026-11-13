@@ -1,10 +1,11 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 Vault an ACH account (POST /v2/payment-methods/ach)
 
-Usage: flute2 payment-methods add-ach [OPTIONS] --account <ACCOUNT_NUMBER> --routing <ROUTING_NUMBER> --account-holder-type <ACCOUNT_HOLDER_TYPE>
+Usage: flute2 payment-methods add-ach [OPTIONS] --account <ACCOUNT_NUMBER> --routing <ROUTING_NUMBER> --account-holder-type <ACCOUNT_HOLDER_TYPE> --name <PAYMENT_METHOD_NAME>
 
 Options:
       --account <ACCOUNT_NUMBER>
@@ -19,8 +20,8 @@ Options:
           Tax ID (optional)
       --customer-id <CUSTOMER_ID>
           Customer UUID to vault the account against
-      --name <NAME>
-          Friendly label for this payment method
+      --name <PAYMENT_METHOD_NAME>
+          Friendly label for this payment method (required)
       --company-name <COMPANY_NAME>
           Company name, for a business account. With `--customer-id` the customer's company name is used instead and this value is not stored, so a business account needs a company name on the customer
   -h, --help

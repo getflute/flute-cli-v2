@@ -58,8 +58,7 @@ fn live_api_key_create_list_revoke() {
         .success();
 }
 
-/// The idempotent-404 rule, which on this group has to win over the
-/// feature-flag message that every other 404 here carries.
+/// A second revoke of the same key answers 404, which a revoke maps to success.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_api_key_revoke_twice_is_still_success() {
@@ -89,22 +88,8 @@ fn live_api_key_list_without_a_merchant_filter() {
     let listed = json(&["api-keys", "list"]);
     assert_eq!(listed["object"], "api_token_list");
     assert!(listed["data"].is_array(), "{listed}");
-    // No `pageInfo` on `GetApiKeysResponseDto`, so no `page_info` in meta.
     assert!(
-        listed["meta"].get("page_info").is_none(),
-        "this endpoint is not paginated, so meta must carry no page_info: {listed}"
+        listed["meta"]["page_info"].is_object(),
+        "this endpoint is paginated, so meta carries page_info: {listed}"
     );
-}
-
-/// **The evidence for the feature-flag reading of a 404.**
-///
-/// With the flag disabled the endpoint answers 404, which reads as a wrong URL
-/// rather than a disabled feature — so a 404 from `create` or `list` says so.
-/// This scenario cannot turn the flag off; it records what to look for when an
-/// account has it off, and asserts the ordinary case in the meantime.
-#[test]
-#[ignore = "live sandbox; opt in with --ignored"]
-fn live_api_key_list_on_an_enabled_account_is_not_a_404() {
-    account(Partner);
-    live_bin().args(["api-keys", "list"]).assert().success();
 }

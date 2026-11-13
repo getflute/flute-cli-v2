@@ -113,7 +113,7 @@ async fn pos_create_wait_sends_the_acceptance_control() {
     .await;
     support::mount(
         &server,
-        "flute-v2-get-pos-transactions-posTransactionId",
+        "flute-v2-get-pos-transactions-postransactionid",
         "long polling",
     )
     .await;
@@ -181,7 +181,7 @@ async fn pos_create_accepts_a_wait_timeout_of_a_whole_day() {
     .await;
     support::mount(
         &server,
-        "flute-v2-get-pos-transactions-posTransactionId",
+        "flute-v2-get-pos-transactions-postransactionid",
         "long polling",
     )
     .await;
@@ -211,7 +211,7 @@ async fn pos_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-pos-transactions-posTransactionId",
+        "flute-v2-get-pos-transactions-postransactionid",
         "default",
     )
     .await;
@@ -229,7 +229,7 @@ async fn pos_get_long_polling_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-pos-transactions-posTransactionId",
+        "flute-v2-get-pos-transactions-postransactionid",
         "long polling",
     )
     .await;
@@ -290,7 +290,7 @@ async fn pos_cancel_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-pos-transactions-posTransactionId-cancel",
+        "flute-v2-post-pos-transactions-postransactionid-cancel",
         "default",
     )
     .await;
@@ -306,7 +306,7 @@ async fn pos_print_receipt_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-pos-transactions-posTransactionId-print-receipt",
+        "flute-v2-post-pos-transactions-postransactionid-print-receipt",
         "default",
     )
     .await;
@@ -733,7 +733,7 @@ async fn pos_print_receipt_confirms_from_the_request() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-pos-transactions-posTransactionId-print-receipt",
+        "flute-v2-post-pos-transactions-postransactionid-print-receipt",
         "default",
     )
     .await;
@@ -763,7 +763,7 @@ async fn the_confirmation_lines_are_sentences() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-pos-transactions-posTransactionId-print-receipt",
+        "flute-v2-post-pos-transactions-postransactionid-print-receipt",
         "default",
     )
     .await;

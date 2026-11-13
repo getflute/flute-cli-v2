@@ -13,21 +13,6 @@ use anyhow::Result;
 use reqwest::Method;
 use serde_json::{Map, Value};
 
-/// The one field `--clear` can null out: the label, `paymentName` on the wire.
-#[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum)]
-pub enum Clearable {
-    Name,
-}
-
-impl Clearable {
-    /// The value as `--clear` spells it on the command line.
-    fn flag(self) -> String {
-        clap::ValueEnum::to_possible_value(&self)
-            .map(|v| v.get_name().to_string())
-            .unwrap_or_default()
-    }
-}
-
 /// One variant per command, and the arg-bearing ones are large.
 ///
 /// `large_enum_variant` is allowed rather than fixed: boxing a variant breaks
@@ -44,7 +29,7 @@ pub enum PaymentMethodsCommand {
         /// Payment method UUID to retrieve (positional).
         payment_method_id: String,
     },
-    /// Vault a card (POST /v2/payment-methods/cards).
+    /// Vault a card (POST /v2/payment-methods/card).
     AddCard(AddCardArgs),
     /// Vault an ACH account (POST /v2/payment-methods/ach).
     AddAch(AddAchArgs),
@@ -86,7 +71,7 @@ pub struct ListPaymentMethodsArgs {
         long,
         id = "pm_sort_by",
         value_name = "SORT_BY",
-        value_parser = ["createdOn", "name"]
+        value_parser = ["createdOn", "paymentMethodName"]
     )]
     pub sort_by: Option<String>,
     /// Sort ascending, by `--sort-by` or else by creation date.
@@ -110,6 +95,14 @@ pub struct ListPaymentMethodsArgs {
     /// API ignores it: the filter includes that whole day.
     #[arg(long, id = "pm_created_to", value_name = "CREATED_TO")]
     pub created_to: Option<String>,
+    /// Filter by payment method type. With neither, both are listed.
+    #[arg(
+        long,
+        id = "pm_payment_method_type",
+        value_name = "PAYMENT_METHOD_TYPE",
+        value_parser = ["Card", "ACH"]
+    )]
+    pub payment_method_type: Option<String>,
 }
 
 #[derive(clap::Args, Debug, Default)]
@@ -120,15 +113,42 @@ pub struct AddCardArgs {
     /// Card expiry in MM/YY or MM/YYYY format, e.g. `12/26` (required).
     #[arg(long, id = "pm_exp", value_name = "EXP")]
     pub exp: String,
-    /// Card CVV/security code.
+    /// Card CVV/security code (required).
     #[arg(long, id = "pm_cvv", value_name = "CVV")]
-    pub cvv: Option<String>,
+    pub cvv: String,
     /// Customer UUID to vault the card against.
     #[arg(long, id = "pm_card_customer_id", value_name = "CUSTOMER_ID")]
     pub customer_id: Option<String>,
-    /// Friendly label for this payment method.
-    #[arg(long = "name", id = "pm_card_name", value_name = "PAYMENT_NAME")]
-    pub payment_name: Option<String>,
+    /// Friendly label for this payment method (required).
+    #[arg(long = "name", id = "pm_card_name", value_name = "PAYMENT_METHOD_NAME")]
+    pub payment_method_name: String,
+    /// Cardholder first name for address verification. Overrides a linked
+    /// customer's for this check only; never stored.
+    #[arg(long, id = "pm_cardholder_first_name", value_name = "FIRST_NAME")]
+    pub cardholder_first_name: Option<String>,
+    /// Cardholder last name for address verification. Overrides a linked
+    /// customer's for this check only; never stored.
+    #[arg(long, id = "pm_cardholder_last_name", value_name = "LAST_NAME")]
+    pub cardholder_last_name: Option<String>,
+    /// AVS billing street line 1. Overrides a linked customer's for this
+    /// check only; never stored.
+    #[arg(long = "billing-line1", id = "pm_billing_line1", value_name = "LINE1")]
+    pub billing_line1: Option<String>,
+    /// AVS billing postal / ZIP code.
+    #[arg(
+        long = "billing-postal-code",
+        id = "pm_billing_postal_code",
+        value_name = "POSTAL_CODE"
+    )]
+    pub billing_postal_code: Option<String>,
+    /// AVS billing country code (e.g. `US`). With a street or postal code and
+    /// no linked customer, the API assumes `US`.
+    #[arg(
+        long = "billing-country",
+        id = "pm_billing_country",
+        value_name = "COUNTRY"
+    )]
+    pub billing_country: Option<String>,
 }
 
 #[derive(clap::Args, Debug)]
@@ -157,9 +177,9 @@ pub struct AddAchArgs {
     /// Customer UUID to vault the account against.
     #[arg(long, id = "pm_ach_customer_id", value_name = "CUSTOMER_ID")]
     pub customer_id: Option<String>,
-    /// Friendly label for this payment method.
-    #[arg(long = "name", id = "pm_ach_name", value_name = "NAME")]
-    pub name: Option<String>,
+    /// Friendly label for this payment method (required).
+    #[arg(long = "name", id = "pm_ach_name", value_name = "PAYMENT_METHOD_NAME")]
+    pub payment_method_name: String,
     /// Company name, for a business account. With `--customer-id` the
     /// customer's company name is used instead and this value is not stored,
     /// so a business account needs a company name on the customer.
@@ -171,15 +191,14 @@ pub struct AddAchArgs {
 pub struct UpdatePaymentMethodArgs {
     /// Payment method UUID to update (positional).
     pub payment_method_id: String,
-    /// New friendly label. The only field this endpoint accepts.
-    #[arg(long = "name", id = "pm_update_name", value_name = "PAYMENT_NAME")]
-    pub payment_name: Option<String>,
-    /// Clear the label back to nothing.
-    ///
-    /// An empty value does the same: `--name ""` and `--clear name` are one
-    /// request.
-    #[arg(long = "clear", value_enum, value_name = "FIELD")]
-    pub clear: Vec<Clearable>,
+    /// New friendly label (required). The only field this endpoint accepts,
+    /// and it cannot be cleared.
+    #[arg(
+        long = "name",
+        id = "pm_update_name",
+        value_name = "PAYMENT_METHOD_NAME"
+    )]
+    pub payment_method_name: String,
 }
 
 /// The `GET /v2/payment-methods` query, omitting every absent flag.
@@ -188,53 +207,63 @@ pub fn build_list_payment_methods_query(
 ) -> Result<Vec<(&'static str, String)>> {
     args.pagination.validate()?;
     let mut query = args.pagination.query();
-    if args.asc {
-        query.push(("asc", "true".into()));
-    } else if args.desc {
-        query.push(("asc", "false".into()));
-    }
-    // The server ignores a direction that names no field, so a direction
-    // alone sorts by creation date, the field its default order uses.
-    let order_by = args
-        .sort_by
-        .clone()
-        .or_else(|| (args.asc || args.desc).then(|| "createdOn".to_string()));
-    common::push_str(&mut query, "orderBy", &order_by);
+    query.extend(common::sort_order(args.asc, args.desc));
+    common::push_str(&mut query, "sortBy", &args.sort_by);
     common::push_str(&mut query, "search", &args.search);
     common::push_id(&mut query, "--customer-id", "customerId", &args.customer_id)?;
     common::push_str(&mut query, "createdFrom", &args.created_from);
     common::push_str(&mut query, "createdTo", &args.created_to);
+    common::push_str(&mut query, "paymentMethodType", &args.payment_method_type);
     Ok(query)
 }
 
 /// Build the `CreateCardPaymentMethodRequestDto` body.
-///
-/// The label is `paymentName` here and plain `name` on the ACH route. One
-/// `--name` flag covers both, so an inconsistency in the API does not become
-/// an inconsistency in the CLI.
 pub fn build_add_card_body(args: &AddCardArgs) -> Result<Value> {
-    if args.card.trim().is_empty() {
-        anyhow::bail!("--card is required");
+    for (flag, value) in [
+        ("--card", &args.card),
+        ("--cvv", &args.cvv),
+        ("--name", &args.payment_method_name),
+    ] {
+        if value.trim().is_empty() {
+            anyhow::bail!("{flag} is required");
+        }
     }
     let (month, year) = parse_exp(&args.exp)?;
     let mut body = Map::new();
+    body.insert(
+        "paymentMethodName".into(),
+        Value::String(args.payment_method_name.clone()),
+    );
     body.insert("cardNumber".into(), Value::String(args.card.clone()));
+    body.insert("securityCode".into(), Value::String(args.cvv.clone()));
     body.insert("expirationMonth".into(), Value::from(month));
     body.insert("expirationYear".into(), Value::from(year));
-    common::put_str(&mut body, "securityCode", &args.cvv);
     common::put_str(&mut body, "customerId", &args.customer_id);
-    common::put_str(&mut body, "paymentName", &args.payment_name);
+    common::put_str(
+        &mut body,
+        "cardholderFirstName",
+        &args.cardholder_first_name,
+    );
+    common::put_str(&mut body, "cardholderLastName", &args.cardholder_last_name);
+    let mut address = Map::new();
+    common::put_str(&mut address, "addressLine1", &args.billing_line1);
+    common::put_str(&mut address, "postalCode", &args.billing_postal_code);
+    common::put_str(&mut address, "countryCode", &args.billing_country);
+    if !address.is_empty() {
+        body.insert("billingAddress".into(), Value::Object(address));
+    }
     Ok(Value::Object(body))
 }
 
 /// Build the `CreateAchPaymentMethodRequestDto` body.
 ///
-/// Four fields are required by schema, and the two enums are capitalised on
+/// Five fields are required by schema, and the two enums are capitalised on
 /// the wire.
 pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
     for (flag, value) in [
         ("--account", &args.account_number),
         ("--routing", &args.routing_number),
+        ("--name", &args.payment_method_name),
     ] {
         if value.trim().is_empty() {
             anyhow::bail!("{flag} is required");
@@ -242,7 +271,11 @@ pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
     }
     let mut body = Map::new();
     body.insert(
-        "routingNumber".into(),
+        "paymentMethodName".into(),
+        Value::String(args.payment_method_name.clone()),
+    );
+    body.insert(
+        "accountRoutingNumber".into(),
         Value::String(args.routing_number.clone()),
     );
     body.insert(
@@ -256,61 +289,44 @@ pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
     body.insert("accountType".into(), serde_json::json!(args.account_type));
     common::put_str(&mut body, "taxId", &args.tax_id);
     common::put_str(&mut body, "customerId", &args.customer_id);
-    common::put_str(&mut body, "name", &args.name);
     common::put_str(&mut body, "companyName", &args.company_name);
     Ok(Value::Object(body))
 }
 
 #[cfg(test)]
-mod clearing_tests {
+mod update_tests {
     use super::*;
 
-    /// The label is the only field this endpoint takes, and it is nullable —
-    /// an empty value removes it rather than renaming the method to nothing.
+    /// The API answers a null or empty label `cannot be cleared`.
     #[test]
-    fn an_empty_name_clears_the_label() {
+    fn an_empty_name_is_refused() {
         let args = UpdatePaymentMethodArgs {
             payment_method_id: "pm_1".into(),
-            payment_name: Some(String::new()),
-            clear: vec![],
-        };
-        let body = build_update_payment_method_body(&args).unwrap();
-        assert_eq!(body["paymentName"], Value::Null);
-    }
-
-    /// The refusal names the field as `--clear` spells it, not `paymentName`.
-    #[test]
-    fn a_contradicting_clear_is_named_as_the_caller_spelled_it() {
-        let args = UpdatePaymentMethodArgs {
-            payment_method_id: "pm_1".into(),
-            payment_name: Some("x".into()),
-            clear: vec![Clearable::Name],
+            payment_method_name: String::new(),
         };
         let err = build_update_payment_method_body(&args)
             .unwrap_err()
             .to_string();
-        assert!(err.starts_with("--clear name "), "{err}");
+        assert_eq!(err, "--name cannot be cleared; pass a value.");
+    }
+
+    #[test]
+    fn the_name_is_sent_as_payment_method_name() {
+        let args = UpdatePaymentMethodArgs {
+            payment_method_id: "pm_1".into(),
+            payment_method_name: "Work Visa".into(),
+        };
+        assert_eq!(
+            build_update_payment_method_body(&args).unwrap(),
+            serde_json::json!({"paymentMethodName": "Work Visa"})
+        );
     }
 }
 
-/// Build the `UpdatePaymentMethodRequestDto` body — one property, so an
-/// absent `--name` leaves nothing to send.
+/// Build the `UpdatePaymentMethodRequestDto` body: the label, its one property.
 pub fn build_update_payment_method_body(args: &UpdatePaymentMethodArgs) -> Result<Value> {
-    let name = match (common::patch_string(&args.payment_name), args.clear.first()) {
-        (Some(_), Some(field)) => {
-            anyhow::bail!(
-                "--clear {} contradicts the value given for it; pass one or the other",
-                field.flag()
-            )
-        }
-        (Some(v), None) => v,
-        (None, Some(_)) => Value::Null,
-        (None, None) => anyhow::bail!("nothing to update: pass --name"),
-    };
-    Ok(Value::Object(Map::from_iter([(
-        "paymentName".to_string(),
-        name,
-    )])))
+    common::reject_unclearable("name", Some(&args.payment_method_name))?;
+    Ok(serde_json::json!({"paymentMethodName": args.payment_method_name}))
 }
 
 /// The envelope names are `payment_method` for one and `payment_methods` for
@@ -323,10 +339,10 @@ pub static PAYMENT_METHOD: Resource = Resource {
     id: "/paymentMethodId",
     detail: &[
         "/paymentMethodId",
-        "/type",
-        "/name",
-        "/card/cardMask",
-        "/ach/accountNumber",
+        "/paymentMethodType",
+        "/paymentMethodName",
+        "/cardDetails/maskedCardNumber",
+        "/achDetails/maskedAccountNumber",
         "/isDefault",
         "/customerId",
     ],
@@ -339,7 +355,7 @@ pub static PAYMENT_METHOD: Resource = Resource {
         Column {
             header: "TYPE",
             width: 12,
-            cell: Cell::Path("/type"),
+            cell: Cell::Path("/paymentMethodType"),
         },
         Column {
             header: "PAN/ACCT",
@@ -361,11 +377,8 @@ pub static PAYMENT_METHOD: Resource = Resource {
     yes_no: &["/isDefault"],
 };
 
-/// A payment method as `add-card` and `add-ach` answer for it: the
-/// identifier and nothing else.
-///
-/// Both create responses carry `paymentMethodId` alone, so the read's rows
-/// would all be dashes; `payment-methods get` reads the record back. The same
+/// A payment method as `add-card` and `add-ach` print it in a table: the
+/// identifier, which `payment-methods get` reads the record back by. The same
 /// envelope name and identifier as [`PAYMENT_METHOD`].
 pub static PAYMENT_METHOD_CREATED: Resource = Resource {
     object: "payment_method",
@@ -378,18 +391,18 @@ pub static PAYMENT_METHOD_CREATED: Resource = Resource {
 };
 
 /// `get`'s table for a card: the rows [`PAYMENT_METHOD`] declares, less the
-/// bank account's, with the expiry on one row. `/card/expiry` is not a field
-/// the API sends: [`detail_view`] puts it in the table's copy of the response.
+/// bank account's, with the expiry on one row. `/cardDetails/expiry` is not a
+/// field the API sends: [`detail_view`] puts it in the table's copy of the response.
 pub static CARD_VIEW: Resource = Resource {
     object: "payment_method",
     object_list: "payment_methods",
     id: "/paymentMethodId",
     detail: &[
         "/paymentMethodId",
-        "/type",
-        "/name",
-        "/card/cardMask",
-        "/card/expiry",
+        "/paymentMethodType",
+        "/paymentMethodName",
+        "/cardDetails/maskedCardNumber",
+        "/cardDetails/expiry",
         "/isDefault",
         "/customerId",
     ],
@@ -406,10 +419,10 @@ pub static ACH_VIEW: Resource = Resource {
     id: "/paymentMethodId",
     detail: &[
         "/paymentMethodId",
-        "/type",
-        "/name",
-        "/ach/accountNumber",
-        "/ach/accountType",
+        "/paymentMethodType",
+        "/paymentMethodName",
+        "/achDetails/maskedAccountNumber",
+        "/achDetails/accountType",
         "/isDefault",
         "/customerId",
     ],
@@ -421,10 +434,10 @@ pub static ACH_VIEW: Resource = Resource {
 /// `get`'s table: the rows of the instrument the method is. The response
 /// carries both containers and nulls the one that does not apply, so a card
 /// would otherwise report the bank account's fields as missing. Any other
-/// `type` keeps both. A card's month and year become one `card.expiry` row,
-/// spelt as `list`'s EXP column spells it.
+/// `paymentMethodType` keeps both. A card's month and year become one
+/// `cardDetails.expiry` row, spelt as `list`'s EXP column spells it.
 fn detail_view(data: &Value) -> String {
-    let view = match data.get("type").and_then(Value::as_str) {
+    let view = match data.get("paymentMethodType").and_then(Value::as_str) {
         Some("Card") => &CARD_VIEW,
         Some("ACH") => &ACH_VIEW,
         _ => return render::detail_table(&PAYMENT_METHOD, data),
@@ -432,7 +445,9 @@ fn detail_view(data: &Value) -> String {
     let mut shown = data.clone();
     if let (Some(exp), Some(card)) = (
         expiry(data),
-        shown.pointer_mut("/card").and_then(Value::as_object_mut),
+        shown
+            .pointer_mut("/cardDetails")
+            .and_then(Value::as_object_mut),
     ) {
         card.insert("expiry".into(), Value::String(exp));
     }
@@ -442,16 +457,16 @@ fn detail_view(data: &Value) -> String {
 /// A card and a bank account keep their masks in different containers, so one
 /// column has to reach both.
 fn masked_number(v: &Value) -> Option<String> {
-    v.pointer("/card/cardMask")
-        .or_else(|| v.pointer("/ach/accountNumber"))
+    v.pointer("/cardDetails/maskedCardNumber")
+        .or_else(|| v.pointer("/achDetails/maskedAccountNumber"))
         .and_then(Value::as_str)
         .map(str::to_string)
 }
 
 /// Zero-padded `MM/YYYY`. Cards only.
 fn expiry(v: &Value) -> Option<String> {
-    let month = v.pointer("/card/expirationMonth")?.as_u64()?;
-    let year = v.pointer("/card/expirationYear")?.as_u64()?;
+    let month = v.pointer("/cardDetails/expirationMonth")?.as_u64()?;
+    let year = v.pointer("/cardDetails/expirationYear")?.as_u64()?;
     Some(format!("{month:02}/{year}"))
 }
 
@@ -491,7 +506,7 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentMethodsCommand) -> Result<()> {
             let body = build_add_card_body(&args)?;
             let resp = ctx
                 .api
-                .request(Method::POST, "/v2/payment-methods/cards", &[], Some(body))
+                .request(Method::POST, "/v2/payment-methods/card", &[], Some(body))
                 .await?;
             render::one(
                 ctx,
@@ -585,32 +600,47 @@ mod tests {
         AddCardArgs {
             card: "4111111111111111".into(),
             exp: "12/2033".into(),
+            cvv: "123".into(),
+            payment_method_name: "My Visa".into(),
             ..Default::default()
         }
     }
 
-    /// The three the schema requires, and nothing else.
+    /// The five the schema requires, and nothing else.
     #[test]
     fn a_minimal_card_body_carries_only_the_required_fields() {
         assert_eq!(
             build_add_card_body(&card()).unwrap(),
             serde_json::json!({
+                "paymentMethodName": "My Visa",
                 "cardNumber": "4111111111111111",
+                "securityCode": "123",
                 "expirationMonth": 12,
                 "expirationYear": 2033})
         );
+    }
+
+    /// The name and the security code are required, and an empty one names
+    /// the flag it came from.
+    #[test]
+    fn an_empty_card_name_or_security_code_is_named() {
+        let mut args = card();
+        args.cvv = " ".into();
+        let err = build_add_card_body(&args).unwrap_err().to_string();
+        assert_eq!(err, "--cvv is required");
+        let mut args = card();
+        args.payment_method_name = String::new();
+        let err = build_add_card_body(&args).unwrap_err().to_string();
+        assert_eq!(err, "--name is required");
     }
 
     /// Absent is absent, never null: the schema sets
     /// `additionalProperties: false` and the API distinguishes the two.
     #[test]
     fn absent_card_options_are_omitted_rather_than_nulled() {
-        let mut args = card();
-        args.cvv = Some("123".into());
-        let body = build_add_card_body(&args).unwrap();
-        assert_eq!(body["securityCode"], "123");
+        let body = build_add_card_body(&card()).unwrap();
         assert!(body.get("customerId").is_none());
-        assert!(body.get("paymentName").is_none());
+        assert!(body.get("billingAddress").is_none());
     }
 
     #[test]
@@ -618,14 +648,28 @@ mod tests {
         let args = AddCardArgs {
             card: "4111111111111111".into(),
             exp: "01/33".into(),
-            cvv: Some("123".into()),
+            cvv: "123".into(),
             customer_id: Some("cus_1".into()),
-            payment_name: Some("My Visa".into()),
+            payment_method_name: "My Visa".into(),
+            cardholder_first_name: Some("Jane".into()),
+            cardholder_last_name: Some("Doe".into()),
+            billing_line1: Some("123 Test St".into()),
+            billing_postal_code: Some("10001".into()),
+            billing_country: Some("US".into()),
         };
         let body = build_add_card_body(&args).unwrap();
+        assert_eq!(body["cardholderFirstName"], "Jane");
+        assert_eq!(body["cardholderLastName"], "Doe");
+        assert_eq!(
+            body["billingAddress"],
+            serde_json::json!({
+                "addressLine1": "123 Test St",
+                "postalCode": "10001",
+                "countryCode": "US"})
+        );
         assert_eq!(body["securityCode"], "123");
         assert_eq!(body["customerId"], "cus_1");
-        assert_eq!(body["paymentName"], "My Visa");
+        assert_eq!(body["paymentMethodName"], "My Visa");
         // A two-digit year is expanded, as on `transactions create`.
         assert_eq!(body["expirationMonth"], 1);
         assert_eq!(body["expirationYear"], 2033);
@@ -646,19 +690,20 @@ mod tests {
             account_holder_type: AccountHolderType::Personal,
             tax_id: None,
             customer_id: None,
-            name: None,
+            payment_method_name: "Checking".into(),
             company_name: None,
         }
     }
 
-    /// The four the schema requires — this shape is where the unfamiliar
+    /// The five the schema requires — this shape is where the unfamiliar
     /// required fields are.
     #[test]
-    fn a_minimal_ach_body_carries_exactly_the_four_required_fields() {
+    fn a_minimal_ach_body_carries_exactly_the_five_required_fields() {
         assert_eq!(
             build_add_ach_body(&ach()).unwrap(),
             serde_json::json!({
-                "routingNumber": "021000021",
+                "paymentMethodName": "Checking",
+                "accountRoutingNumber": "021000021",
                 "accountNumber": "123456789",
                 "accountHolderType": "Personal",
                 "accountType": "Checking"})
@@ -676,6 +721,10 @@ mod tests {
         args.account_number = String::new();
         let err = build_add_ach_body(&args).unwrap_err().to_string();
         assert_eq!(err, "--account is required");
+        let mut args = ach();
+        args.payment_method_name = String::new();
+        let err = build_add_ach_body(&args).unwrap_err().to_string();
+        assert_eq!(err, "--name is required");
     }
 
     /// Capitalised on the wire; a lowercase near-miss is rejected rather than
@@ -691,7 +740,7 @@ mod tests {
     #[test]
     fn absent_ach_options_are_omitted_rather_than_nulled() {
         let body = build_add_ach_body(&ach()).unwrap();
-        for key in ["taxId", "customerId", "name", "companyName"] {
+        for key in ["taxId", "customerId", "companyName"] {
             assert!(body.get(key).is_none(), "{key} should be absent");
         }
     }
@@ -703,7 +752,7 @@ mod tests {
             account_holder_type: AccountHolderType::Business,
             tax_id: Some("123456789".into()),
             customer_id: Some("cus_1".into()),
-            name: Some("Business Savings".into()),
+            payment_method_name: "Business Savings".into(),
             company_name: Some("Analytical".into()),
             ..ach()
         };
@@ -712,19 +761,8 @@ mod tests {
         assert_eq!(body["accountHolderType"], "Business");
         assert_eq!(body["taxId"], "123456789");
         assert_eq!(body["customerId"], "cus_1");
-        assert_eq!(body["name"], "Business Savings");
+        assert_eq!(body["paymentMethodName"], "Business Savings");
         assert_eq!(body["companyName"], "Analytical");
-    }
-
-    /// One property, so an absent `--name` leaves nothing to send.
-    #[test]
-    fn an_update_with_no_name_is_refused() {
-        let args = UpdatePaymentMethodArgs {
-            payment_method_id: "pm_1".into(),
-            payment_name: None,
-            clear: vec![],
-        };
-        assert!(build_update_payment_method_body(&args).is_err());
     }
 
     #[test]
@@ -767,6 +805,7 @@ mod tests {
             customer_id: Some("cus_1".into()),
             created_from: Some("2026-01-01T00:00:00Z".into()),
             created_to: Some("2026-12-31T23:59:59Z".into()),
+            payment_method_type: Some("ACH".into()),
         };
         let names: Vec<&str> = build_list_payment_methods_query(&args)
             .unwrap()
@@ -778,61 +817,50 @@ mod tests {
             [
                 "pageIndex",
                 "pageSize",
-                "asc",
-                "orderBy",
+                "sortOrder",
+                "sortBy",
                 "search",
                 "customerId",
                 "createdFrom",
-                "createdTo"
+                "createdTo",
+                "paymentMethodType"
             ]
         );
     }
 
-    /// `--asc` sends the explicit direction; the API's default is also ascending.
+    /// Each direction flag sends `sortOrder`, and a direction needs no
+    /// `--sort-by`: the server applies one alone.
     #[test]
-    fn asc_sends_asc_true() {
-        let args = ListPaymentMethodsArgs {
-            asc: true,
-            ..Default::default()
-        };
-        let q = build_list_payment_methods_query(&args).unwrap();
-        assert_eq!(q.iter().find(|(k, _)| *k == "asc").unwrap().1, "true");
-    }
-
-    /// The server ignores a direction that names no field, so a direction
-    /// alone sorts by creation date, the field its default order uses.
-    #[test]
-    fn a_direction_without_sort_by_sorts_by_created_on() {
-        let order_by = |sort_by: Option<&str>, asc, desc| {
-            let args = ListPaymentMethodsArgs {
-                sort_by: sort_by.map(str::to_string),
+    fn each_direction_flag_sends_sort_order_alone() {
+        let query = |asc, desc| {
+            build_list_payment_methods_query(&ListPaymentMethodsArgs {
                 asc,
                 desc,
                 ..Default::default()
-            };
-            let q = build_list_payment_methods_query(&args).unwrap();
-            q.iter()
-                .find(|(k, _)| *k == "orderBy")
-                .map(|(_, v)| v.clone())
+            })
+            .unwrap()
         };
-        assert_eq!(order_by(None, true, false).as_deref(), Some("createdOn"));
-        assert_eq!(order_by(None, false, true).as_deref(), Some("createdOn"));
-        assert_eq!(order_by(Some("name"), true, false).as_deref(), Some("name"));
-        assert_eq!(order_by(None, false, false), None);
+        assert_eq!(query(true, false), [("sortOrder", "asc".to_string())]);
+        assert_eq!(query(false, true), [("sortOrder", "desc".to_string())]);
     }
 
     /// A card and a bank account keep their masks in different containers.
     #[test]
     fn the_number_column_reaches_either_instrument_container() {
         assert_eq!(
-            masked_number(&serde_json::json!({"card": {"cardMask": "****1111"}})).as_deref(),
+            masked_number(&serde_json::json!({"cardDetails": {"maskedCardNumber": "****1111"}}))
+                .as_deref(),
             Some("****1111")
         );
         assert_eq!(
-            masked_number(&serde_json::json!({"ach": {"accountNumber": "****6789"}})).as_deref(),
+            masked_number(&serde_json::json!({"achDetails": {"maskedAccountNumber": "****6789"}}))
+                .as_deref(),
             Some("****6789")
         );
-        assert_eq!(masked_number(&serde_json::json!({"type": "Cash"})), None);
+        assert_eq!(
+            masked_number(&serde_json::json!({"paymentMethodType": "Cash"})),
+            None
+        );
     }
 
     /// Zero-padded, and absent for a non-card.
@@ -840,12 +868,12 @@ mod tests {
     fn the_expiry_column_is_zero_padded_and_card_only() {
         assert_eq!(
             expiry(&serde_json::json!({
-                "card": {"expirationMonth": 1, "expirationYear": 2033}}))
+                "cardDetails": {"expirationMonth": 1, "expirationYear": 2033}}))
             .as_deref(),
             Some("01/2033")
         );
         assert_eq!(
-            expiry(&serde_json::json!({"ach": {"accountNumber": "x"}})),
+            expiry(&serde_json::json!({"achDetails": {"maskedAccountNumber": "x"}})),
             None
         );
     }

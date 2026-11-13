@@ -9,13 +9,18 @@
 use super::contracts::{Contract, Live, Mapping};
 use super::spec::{self, assert_exchange_conforms};
 
-/// Every non-webhook operation has exactly one contract row, matched by
-/// route, and no two rows share a name. Adding an operation upstream fails the
-/// build until somebody decides what it means for the CLI.
+/// Every non-webhook operation, documented or served undocumented, has
+/// exactly one contract row, matched by route, and no two rows share a name.
+/// Adding an operation upstream fails the build until somebody decides what it
+/// means for the CLI.
 pub fn operation_set_matches_spec(contracts: &[Contract]) {
+    assert_eq!(
+        spec::documented_non_webhook_routes().len(),
+        54,
+        "54 documented non-webhook operations expected"
+    );
     let mut spec_routes = spec::non_webhook_routes();
     spec_routes.sort();
-    assert_eq!(spec_routes.len(), 57, "57 non-webhook operations expected");
 
     let mut accounted: Vec<String> = contracts.iter().map(|c| c.route.to_string()).collect();
     // A duplicate row leaves the sorted lists different lengths, so the one

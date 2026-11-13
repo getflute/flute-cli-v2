@@ -1,5 +1,6 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 Payment session operations (create, get, cancel)
@@ -7,7 +8,7 @@ Payment session operations (create, get, cancel)
 Usage: flute2 payment-sessions [OPTIONS] <COMMAND>
 
 Commands:
-  create  Create a new payment session (POST /v2/payment-sessions)
+  create  Create a new payment session (POST /v2/payment-sessions/checkout, or /v2/payment-sessions/elements with `--type elements`)
   get     Fetch a single payment session by ID (GET /v2/payment-sessions/{paymentSessionId})
   cancel  Cancel a payment session (POST /v2/payment-sessions/{paymentSessionId}/cancel)
   help    Print this message or the help of the given subcommand(s)

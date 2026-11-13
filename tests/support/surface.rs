@@ -57,7 +57,7 @@ pub static SURFACE: LazyLock<Vec<Field>> = LazyLock::new(|| {
 /// the same six `--billing-*` and `--shipping-*` flags.
 const ADDRESSED: &[&str] = &[
     "flute-v2-post-transactions-credit",
-    "flute-v2-patch-customers-customerId",
+    "flute-v2-patch-customers-customerid",
     "flute-v2-post-customers",
     "flute-v2-post-transactions",
 ];
@@ -115,6 +115,10 @@ fn application_file_rows() -> Vec<Row> {
         .collect()
 }
 
+/// Why a Checkout session's questions have no flag.
+const EXTRA_FIELDS: &str = "the questions a hosted page asks are an array of objects, \
+    each a name, a description and a required flag, which no flag spells";
+
 #[rustfmt::skip]
 const ROWS: &[Row] = &[
     ("flute-v2-post-transactions-credit", "/paymentProcessorId", Flag("--payment-processor-id")),
@@ -161,13 +165,13 @@ const ROWS: &[Row] = &[
     // The schema declares `captureAmount` and the operation's own
     // request example sends `amount`. The schema is normative, so this is
     // what the flag reaches.
-    ("flute-v2-post-transactions-transactionId-capture", "/captureAmount", Flag("--amount")),
-    ("flute-v2-post-transactions-transactionId-reversal", "/reversalAmount", Flag("--amount")),
-    ("flute-v2-post-transactions-transactionId-tip-adjustment", "/tipAmount", Flag("--tip-amount")),
-    ("flute-v2-post-transactions-transactionId-tip-adjustment", "/tipRate", Flag("--tip-rate")),
-    ("flute-v2-post-transactions-transactionId-share-receipt", "/shareBy", Flag("--share-by")),
-    ("flute-v2-post-transactions-transactionId-share-receipt", "/recipient", Flag("--recipient")),
-    ("flute-v2-post-transactions-transactionId-share-receipt", "/hasCustomerConsent", Flag("--consent")),
+    ("flute-v2-post-transactions-transactionid-capture", "/captureAmount", Flag("--amount")),
+    ("flute-v2-post-transactions-transactionid-reversal", "/reversalAmount", Flag("--amount")),
+    ("flute-v2-post-transactions-transactionid-tip-adjustment", "/tipAmount", Flag("--tip-amount")),
+    ("flute-v2-post-transactions-transactionid-tip-adjustment", "/tipRate", Flag("--tip-rate")),
+    ("flute-v2-post-transactions-transactionid-share-receipt", "/shareBy", Flag("--share-by")),
+    ("flute-v2-post-transactions-transactionid-share-receipt", "/recipient", Flag("--recipient")),
+    ("flute-v2-post-transactions-transactionid-share-receipt", "/hasCustomerConsent", Flag("--consent")),
     ("flute-v2-post-transactions-calculate-amount", "/baseAmount", Flag("--amount")),
     ("flute-v2-post-transactions-calculate-amount", "/currencyCode", Flag("--currency-code")),
     ("flute-v2-post-transactions-calculate-amount", "/pricingType", Flag("--pricing-type")),
@@ -178,50 +182,54 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-transactions-calculate-amount", "/surchargeRate", Flag("--surcharge-rate")),
     ("flute-v2-get-payment-methods", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-payment-methods", "?pageSize", Flag("--page-size")),
-    ("flute-v2-get-payment-methods", "?asc", Flag("--asc/--desc")),
-    ("flute-v2-get-payment-methods", "?orderBy", Flag("--sort-by")),
+    ("flute-v2-get-payment-methods", "?sortOrder", Flag("--asc/--desc")),
+    ("flute-v2-get-payment-methods", "?sortBy", Flag("--sort-by")),
     ("flute-v2-get-payment-methods", "?search", Flag("--search")),
     ("flute-v2-get-payment-methods", "?createdFrom", Flag("--created-from")),
     ("flute-v2-get-payment-methods", "?createdTo", Flag("--created-to")),
     ("flute-v2-get-payment-methods", "?customerId", Flag("--customer-id")),
-    ("flute-v2-post-payment-methods-cards", "/cardNumber", Flag("--card")),
-    ("flute-v2-post-payment-methods-cards", "/securityCode", Flag("--cvv")),
+    ("flute-v2-get-payment-methods", "?paymentMethodType", Flag("--payment-method-type")),
+    ("flute-v2-post-payment-methods-card", "/cardNumber", Flag("--card")),
+    ("flute-v2-post-payment-methods-card", "/securityCode", Flag("--cvv")),
     // One MM/YY flag fills both halves, as on `transactions create`.
-    ("flute-v2-post-payment-methods-cards", "/expirationMonth", Flag("--exp")),
-    ("flute-v2-post-payment-methods-cards", "/expirationYear", Flag("--exp")),
-    ("flute-v2-post-payment-methods-cards", "/customerId", Flag("--customer-id")),
-    // The label is `paymentName` here and `name` on the ACH route. One
-    // flag covers both, so an inconsistency in the API does not become
-    // one in the CLI.
-    ("flute-v2-post-payment-methods-cards", "/paymentName", Flag("--name")),
+    ("flute-v2-post-payment-methods-card", "/expirationMonth", Flag("--exp")),
+    ("flute-v2-post-payment-methods-card", "/expirationYear", Flag("--exp")),
+    ("flute-v2-post-payment-methods-card", "/customerId", Flag("--customer-id")),
+    ("flute-v2-post-payment-methods-card", "/paymentMethodName", Flag("--name")),
+    // Address verification inputs for this check alone; the API stores none of them.
+    ("flute-v2-post-payment-methods-card", "/cardholderFirstName", Flag("--cardholder-first-name")),
+    ("flute-v2-post-payment-methods-card", "/cardholderLastName", Flag("--cardholder-last-name")),
+    ("flute-v2-post-payment-methods-card", "/billingAddress/addressLine1", Flag("--billing-line1")),
+    ("flute-v2-post-payment-methods-card", "/billingAddress/postalCode", Flag("--billing-postal-code")),
+    ("flute-v2-post-payment-methods-card", "/billingAddress/countryCode", Flag("--billing-country")),
     ("flute-v2-post-payment-methods-ach", "/accountNumber", Flag("--account")),
-    ("flute-v2-post-payment-methods-ach", "/routingNumber", Flag("--routing")),
+    ("flute-v2-post-payment-methods-ach", "/accountRoutingNumber", Flag("--routing")),
     ("flute-v2-post-payment-methods-ach", "/accountType", Flag("--account-type")),
     ("flute-v2-post-payment-methods-ach", "/accountHolderType", Flag("--account-holder-type")),
     ("flute-v2-post-payment-methods-ach", "/taxId", Flag("--tax-id")),
     ("flute-v2-post-payment-methods-ach", "/customerId", Flag("--customer-id")),
-    ("flute-v2-post-payment-methods-ach", "/name", Flag("--name")),
+    ("flute-v2-post-payment-methods-ach", "/paymentMethodName", Flag("--name")),
     ("flute-v2-post-payment-methods-ach", "/companyName", Flag("--company-name")),
-    ("flute-v2-patch-payment-methods-paymentMethodId", "/paymentName", Flag("--name")),
+    ("flute-v2-patch-payment-methods-paymentmethodid", "/paymentMethodName", Flag("--name")),
     // Required by the API, so clap requires it too.
-    ("flute-v2-post-payment-methods-paymentMethodId-set-default", "?customerId", Flag("--customer-id")),
+    ("flute-v2-post-payment-methods-paymentmethodid-set-default", "?customerId", Flag("--customer-id")),
     ("flute-v2-get-customers", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-customers", "?pageSize", Flag("--page-size")),
-    ("flute-v2-get-customers", "?asc", Flag("--asc/--desc")),
-    ("flute-v2-get-customers", "?orderBy", Flag("--sort-by")),
+    ("flute-v2-get-customers", "?sortOrder", Flag("--asc/--desc")),
+    ("flute-v2-get-customers", "?sortBy", Flag("--sort-by")),
     ("flute-v2-get-customers", "?fullName", Flag("--full-name")),
     ("flute-v2-get-customers", "?email", Flag("--email")),
     ("flute-v2-get-customers", "?companyName", Flag("--company-name")),
     ("flute-v2-get-customers", "?mobilePhoneNumber", Flag("--mobile")),
     ("flute-v2-get-customers", "?createdFrom", Flag("--created-from")),
     ("flute-v2-get-customers", "?createdTo", Flag("--created-to")),
-    ("flute-v2-patch-customers-customerId", "/companyName", Flag("--company")),
-    ("flute-v2-patch-customers-customerId", "/email", Flag("--email")),
-    ("flute-v2-patch-customers-customerId", "/firstName", Flag("--first-name")),
-    ("flute-v2-patch-customers-customerId", "/hasSmsConsent", Flag("--sms-consent")),
-    ("flute-v2-patch-customers-customerId", "/lastName", Flag("--last-name")),
-    ("flute-v2-patch-customers-customerId", "/mobilePhoneNumber", Flag("--mobile")),
-    ("flute-v2-patch-customers-customerId", "/shouldUseBillingAsShippingAddress", Flag("--use-billing-as-shipping")),
+    ("flute-v2-patch-customers-customerid", "/companyName", Flag("--company")),
+    ("flute-v2-patch-customers-customerid", "/email", Flag("--email")),
+    ("flute-v2-patch-customers-customerid", "/firstName", Flag("--first-name")),
+    ("flute-v2-patch-customers-customerid", "/hasSmsConsent", Flag("--sms-consent")),
+    ("flute-v2-patch-customers-customerid", "/lastName", Flag("--last-name")),
+    ("flute-v2-patch-customers-customerid", "/mobilePhoneNumber", Flag("--mobile")),
+    ("flute-v2-patch-customers-customerid", "/shouldUseBillingAsShippingAddress", Flag("--use-billing-as-shipping")),
     ("flute-v2-post-customers", "/firstName", Flag("--first-name")),
     ("flute-v2-post-customers", "/lastName", Flag("--last-name")),
     ("flute-v2-post-customers", "/companyName", Flag("--company")),
@@ -229,57 +237,58 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-customers", "/mobilePhoneNumber", Flag("--mobile")),
     ("flute-v2-post-customers", "/hasSmsConsent", Flag("--sms-consent")),
     ("flute-v2-post-customers", "/shouldUseBillingAsShippingAddress", Flag("--use-billing-as-shipping")),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/accountHolderType", Excluded(
+    ("flute-v2-post-customers", "/externalId", Flag("--external-id")),
+    ("flute-v2-post-customers", "/paymentMethods/[]/paymentMethodType", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/accountNumber", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/paymentMethodName", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/accountType", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/cardNumber", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/paymentName", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/securityCode", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/routingNumber", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/expirationMonth", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsAchAccounts/[]/taxId", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/expirationYear", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsCards/[]/cardNumber", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/accountRoutingNumber", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsCards/[]/expirationMonth", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/accountNumber", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsCards/[]/expirationYear", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/accountHolderType", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsCards/[]/paymentName", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/accountType", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
         )),
-    ("flute-v2-post-customers", "/paymentMethodsCards/[]/securityCode", Excluded(
+    ("flute-v2-post-customers", "/paymentMethods/[]/taxId", Excluded(
         "an instrument is added with `payment-methods add-card` / `add-ach`; \
         inlining the whole instrument surface onto a customer command would \
         duplicate it, and v1 keeps them separate too",
@@ -332,15 +341,15 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-payment-links", "/taxAmount", Flag("--tax-amount")),
     ("flute-v2-post-payment-links", "/taxMode", Flag("--tax-mode")),
     ("flute-v2-post-payment-links", "/taxRate", Flag("--tax-rate")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/metadata", Flag("--metadata")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/taxAmount", Flag("--tax-amount")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/taxMode", Flag("--tax-mode")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/taxRate", Flag("--tax-rate")),
-    ("flute-v2-post-payment-sessions", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
-    ("flute-v2-post-payment-sessions", "/taxAmount", Flag("--tax-amount")),
-    ("flute-v2-post-payment-sessions", "/taxMode", Flag("--tax-mode")),
-    ("flute-v2-post-payment-sessions", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/metadata", Flag("--metadata")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/taxAmount", Flag("--tax-amount")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/taxMode", Flag("--tax-mode")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
+    ("flute-v2-post-payment-sessions-checkout", "/taxAmount", Flag("--tax-amount")),
+    ("flute-v2-post-payment-sessions-checkout", "/taxMode", Flag("--tax-mode")),
+    ("flute-v2-post-payment-sessions-checkout", "/taxRate", Flag("--tax-rate")),
     ("flute-v2-post-transactions", "/transactionEnhancedData/dutyChargesRate", Flag("--l3-duty-rate")),
     ("flute-v2-post-transactions", "/transactionEnhancedData/invoiceNumber", Flag("--l3-invoice")),
     ("flute-v2-post-transactions", "/transactionEnhancedData/products/[]/discountRate", Flag("--l3-product")),
@@ -385,7 +394,7 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-pos-transactions-reversal", "/initiationChannel", Flag("--initiation-channel")),
     // Driven by --wait and always sent, as on `pos create`.
     ("flute-v2-post-pos-transactions-reversal", "/waitForAcceptanceByTerminal", Flag("--wait")),
-    ("flute-v2-post-pos-transactions-posTransactionId-print-receipt", "/terminalId", Flag("--terminal-id")),
+    ("flute-v2-post-pos-transactions-postransactionid-print-receipt", "/terminalId", Flag("--terminal-id")),
     ("flute-v2-get-pos-transactions", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-pos-transactions", "?pageSize", Flag("--page-size")),
     ("flute-v2-get-pos-transactions", "?sortBy", Flag("--sort-by")),
@@ -396,7 +405,7 @@ const ROWS: &[Row] = &[
     ("flute-v2-get-pos-transactions", "?posTransactionStatus", Flag("--status")),
     // The other control --wait drives, and a flag of `pos get` in its own
     // right. Omitted when absent, so the declared default governs.
-    ("flute-v2-get-pos-transactions-posTransactionId", "?waitForTransactionProcessing", Flag("--wait")),
+    ("flute-v2-get-pos-transactions-postransactionid", "?waitForTransactionProcessing", Flag("--wait")),
     ("flute-v2-get-terminals", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-terminals", "?pageSize", Flag("--page-size")),
     ("flute-v2-get-terminals", "?sortBy", Flag("--sort-by")),
@@ -431,22 +440,11 @@ const ROWS: &[Row] = &[
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/shippingChargeRate", Flag("--l3-shipping-rate")),
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/dutyChargeRate", Flag("--l3-duty-rate")),
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/productName", Flag("--product-name")),
-    // `code`, not the transaction product's `productCode`.
-    ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/code", Flag("--product-code")),
-    // The server has no member for it. A patch carrying the field is
-    // rejected outright — not ignored — so a flag here could only ever
-    // break the request it was added to, and the read carries no
-    // description either. Restore the flag when a live patch setting one
-    // succeeds.
-    ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/description", Excluded(
-        "the API rejects it: no member of the autofill product patch maps \
-        to description, though the schema declares it",
-        )),
+    ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/productCode", Flag("--product-code")),
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/measurementUnit", Flag("--product-unit")),
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/unitPrice", Flag("--product-unit-price")),
     ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/quantity", Flag("--product-quantity")),
-    // `discountPercentage`, not the transaction product's `discountRate`.
-    ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/discountPercentage", Flag("--product-discount")),
+    ("flute-v2-patch-settings-transaction-autofill", "/level3Settings/product/discountRate", Flag("--product-discount")),
     ("flute-v2-post-payment-links", "/paymentMethods/card/enabled", Flag("--card-enabled")),
     ("flute-v2-post-payment-links", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
     ("flute-v2-post-payment-links", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
@@ -463,31 +461,31 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-payment-links", "/expiresOn", Flag("--expires-on")),
     // Valued here, where `create`'s is a bare switch: a PATCH has to be
     // able to turn a method off.
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentMethods/card/enabled", Flag("--card-enabled")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentMethods/ach/processorId", Flag("--ach-processor-id")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/card/enabled", Flag("--card-enabled")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/ach/processorId", Flag("--ach-processor-id")),
     // Both directions: a value sets it, and either clearing spelling sends
     // the explicit null the merge patch reads as "make this flexible".
-    ("flute-v2-patch-payment-links-paymentLinkId", "/baseAmount", Flag("--amount/--clear")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/baseAmount", Flag("--amount/--clear")),
     // Neither clearing spelling is offered: the schema says it cannot be
     // cleared.
-    ("flute-v2-patch-payment-links-paymentLinkId", "/currencyCode", Flag("--currency-code")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/linkType", Flag("--link-type")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/paymentLinkStatus", Flag("--status")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/customerId", Flag("--customer-id/--clear")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/referenceId", Flag("--reference-id/--clear")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/currencyCode", Flag("--currency-code")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/linkType", Flag("--link-type")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/paymentLinkStatus", Flag("--status")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/customerId", Flag("--customer-id/--clear")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/referenceId", Flag("--reference-id/--clear")),
     // Likewise unclearable by declaration.
-    ("flute-v2-patch-payment-links-paymentLinkId", "/name", Flag("--name")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/description", Flag("--description/--clear")),
-    ("flute-v2-patch-payment-links-paymentLinkId", "/expiresOn", Flag("--expires-on/--clear")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/name", Flag("--name")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/description", Flag("--description/--clear")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/expiresOn", Flag("--expires-on/--clear")),
     // Two values here — `Email` and `Sms`. The transaction receipt's field
     // of the same name declares a third, so the enums are not shared.
-    ("flute-v2-post-payment-links-paymentLinkId-share", "/shareBy", Flag("--share-by")),
-    ("flute-v2-post-payment-links-paymentLinkId-share", "/recipient", Flag("--recipient")),
+    ("flute-v2-post-payment-links-paymentlinkid-share", "/shareBy", Flag("--share-by")),
+    ("flute-v2-post-payment-links-paymentlinkid-share", "/recipient", Flag("--recipient")),
     // Required, so it is always sent — `false` included, which is what lets
     // the API refuse an unconsented share.
-    ("flute-v2-post-payment-links-paymentLinkId-share", "/hasCustomerConsent", Flag("--consent")),
+    ("flute-v2-post-payment-links-paymentlinkid-share", "/hasCustomerConsent", Flag("--consent")),
     ("flute-v2-get-payment-links", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-payment-links", "?pageSize", Flag("--page-size")),
     ("flute-v2-get-payment-links", "?search", Flag("--search")),
@@ -495,35 +493,65 @@ const ROWS: &[Row] = &[
     ("flute-v2-get-payment-links", "?paymentLinkStatus", Flag("--status")),
     ("flute-v2-get-payment-links", "?sortBy", Flag("--sort-by")),
     ("flute-v2-get-payment-links", "?sortOrder", Flag("--asc/--desc")),
-    ("flute-v2-post-payment-sessions", "/mode", Flag("--mode")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentSessionMode", Flag("--mode")),
     // Three documented meanings, none of them expressible in the schema:
     // greater than zero for a paying session, exactly zero for a vault-only
     // one, and absent for a flexible amount set at checkout.
-    ("flute-v2-post-payment-sessions", "/amount", Flag("--amount")),
-    ("flute-v2-post-payment-sessions", "/tipAmount", Flag("--tip-amount")),
-    ("flute-v2-post-payment-sessions", "/customerId", Flag("--customer-id")),
-    ("flute-v2-post-payment-sessions", "/customerHandling", Flag("--customer-handling")),
-    ("flute-v2-post-payment-sessions", "/referenceId", Flag("--reference-id")),
-    ("flute-v2-post-payment-sessions", "/returnUrl", Flag("--return-url")),
-    ("flute-v2-post-payment-sessions", "/skipAddressVerification", Flag("--skip-address-verification")),
-    ("flute-v2-post-payment-sessions", "/pageName", Flag("--page-name")),
-    ("flute-v2-post-payment-sessions", "/paymentNotes", Flag("--payment-notes")),
-    ("flute-v2-post-payment-sessions", "/afterCompletionMessage", Flag("--after-completion-message")),
-    ("flute-v2-post-payment-sessions", "/expiresAt", Flag("--expires-at")),
+    ("flute-v2-post-payment-sessions-checkout", "/baseAmount", Flag("--amount")),
+    ("flute-v2-post-payment-sessions-checkout", "/tipAmount", Flag("--tip-amount")),
+    ("flute-v2-post-payment-sessions-checkout", "/customerId", Flag("--customer-id")),
+    ("flute-v2-post-payment-sessions-checkout", "/customerHandling", Flag("--customer-handling")),
+    ("flute-v2-post-payment-sessions-checkout", "/referenceId", Flag("--reference-id")),
+    ("flute-v2-post-payment-sessions-checkout", "/returnUrl", Flag("--return-url")),
+    ("flute-v2-post-payment-sessions-checkout", "/skipAddressVerification", Flag("--skip-address-verification")),
+    ("flute-v2-post-payment-sessions-checkout", "/pageName", Flag("--page-name")),
+    ("flute-v2-post-payment-sessions-checkout", "/expiresOn", Flag("--expires-at")),
+    ("flute-v2-post-payment-sessions-checkout", "/extraFields/[]/name", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-post-payment-sessions-checkout", "/extraFields/[]/description", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-post-payment-sessions-checkout", "/extraFields/[]/isRequired", Excluded(EXTRA_FIELDS)),
     // A free-form string map, so one repeatable `key=value` flag rather than
     // a flag per key. Its leaf is the container, because the schema names
     // no properties inside it.
-    ("flute-v2-post-payment-sessions", "/metadata", Flag("--metadata")),
-    ("flute-v2-post-payment-sessions", "/paymentMethods/card/enabled", Flag("--card-enabled")),
-    ("flute-v2-post-payment-sessions", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
-    ("flute-v2-post-payment-sessions", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
-    ("flute-v2-post-payment-sessions", "/paymentMethods/ach/processorId", Flag("--ach-processor-id")),
-    ("flute-v2-post-api-keys", "/merchantId", Flag("--merchant-id")),
-    ("flute-v2-post-api-keys", "/apiKeyName", Flag("--name")),
-    // The only query parameter this group has. `GetApiKeysResponseDto`
-    // declares no `pageInfo`, so there is no pagination to expose here and
-    // the shared flags are rejected as unknown.
-    ("flute-v2-get-api-keys", "?merchantId", Flag("--merchant-id")),
+    ("flute-v2-post-payment-sessions-checkout", "/metadata", Flag("--metadata")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/card/enabled", Flag("--card-enabled")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
+    ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/ach/processorId", Flag("--ach-processor-id")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
+    ("flute-v2-post-payment-sessions-elements", "/taxAmount", Flag("--tax-amount")),
+    ("flute-v2-post-payment-sessions-elements", "/taxMode", Flag("--tax-mode")),
+    ("flute-v2-post-payment-sessions-elements", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentSessionMode", Flag("--mode")),
+    ("flute-v2-post-payment-sessions-elements", "/baseAmount", Flag("--amount")),
+    ("flute-v2-post-payment-sessions-elements", "/tipAmount", Flag("--tip-amount")),
+    ("flute-v2-post-payment-sessions-elements", "/customerId", Flag("--customer-id")),
+    ("flute-v2-post-payment-sessions-elements", "/customerHandling", Flag("--customer-handling")),
+    ("flute-v2-post-payment-sessions-elements", "/referenceId", Flag("--reference-id")),
+    ("flute-v2-post-payment-sessions-elements", "/skipAddressVerification", Flag("--skip-address-verification")),
+    ("flute-v2-post-payment-sessions-elements", "/expiresOn", Flag("--expires-at")),
+    ("flute-v2-post-payment-sessions-elements", "/metadata", Flag("--metadata")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentMethods/card/enabled", Flag("--card-enabled")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentMethods/card/processorId", Flag("--card-processor-id")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentMethods/ach/enabled", Flag("--ach-enabled")),
+    ("flute-v2-post-payment-sessions-elements", "/paymentMethods/ach/processorId", Flag("--ach-processor-id")),
+    ("flute-v2-post-partner-api-keys", "/merchantId", Flag("--merchant-id")),
+    ("flute-v2-post-partner-api-keys", "/apiKeyName", Flag("--name")),
+    ("flute-v2-get-partner-api-keys", "?pageIndex", Flag("--page-index")),
+    ("flute-v2-get-partner-api-keys", "?pageSize", Flag("--page-size")),
+    ("flute-v2-get-partner-api-keys", "?merchantId", Flag("--merchant-id")),
+    ("flute-v2-get-partner-api-keys", "?sortBy", Flag("--sort-by")),
+    ("flute-v2-get-partner-api-keys", "?sortOrder", Flag("--asc/--desc")),
+    ("flute-v2-get-partner-merchants", "?pageIndex", Flag("--page-index")),
+    ("flute-v2-get-partner-merchants", "?pageSize", Flag("--page-size")),
+    ("flute-v2-get-partner-merchants", "?sortBy", Flag("--sort-by")),
+    ("flute-v2-get-partner-merchants", "?sortOrder", Flag("--asc/--desc")),
+    ("flute-v2-get-partner-merchants", "?search", Flag("--search")),
+    ("flute-v2-get-partner-merchants", "?merchantStatus", Flag("--status")),
+    ("flute-v2-get-partner-merchants", "?mccCode", Flag("--mcc-code")),
+    ("flute-v2-get-partner-merchants", "?createdFrom", Flag("--created-from")),
+    ("flute-v2-get-partner-merchants", "?createdTo", Flag("--created-to")),
+    ("flute-v2-get-partner-merchants", "?lastTransactionFrom", Flag("--last-transaction-from")),
+    ("flute-v2-get-partner-merchants", "?lastTransactionTo", Flag("--last-transaction-to")),
     ("flute-v2-get-applications", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-applications", "?pageSize", Flag("--page-size")),
     ("flute-v2-get-applications", "?applicationStatus", Flag("--status")),

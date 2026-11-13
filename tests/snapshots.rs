@@ -104,7 +104,7 @@ fn every_command_help_is_stable() {
 ///
 /// Over **every** command that offers the flag, not one of them. Eleven groups
 /// flatten the same `PaginationArgs`, and a command reached by a different
-/// route — `api-keys list` deliberately offers no pagination at all — is
+/// route — `pricing-templates list` deliberately offers no pagination at all — is
 /// exactly where an inconsistency would sit.
 #[test]
 fn every_paginated_help_states_the_index_is_zero_based() {
@@ -276,7 +276,7 @@ const RENDERED: &[Rendered] = &[
     Rendered {
         resource: &flute_cli2::groups::payment_methods::PAYMENT_METHOD,
         ident: "PAYMENT_METHOD",
-        operation_id: "flute-v2-get-payment-methods-paymentMethodId",
+        operation_id: "flute-v2-get-payment-methods-paymentmethodid",
         variant: "card",
         at: "",
     },
@@ -297,7 +297,7 @@ const RENDERED: &[Rendered] = &[
     Rendered {
         resource: &flute_cli2::groups::pos::POS_TRANSACTION,
         ident: "POS_TRANSACTION",
-        operation_id: "flute-v2-get-pos-transactions-posTransactionId",
+        operation_id: "flute-v2-get-pos-transactions-postransactionid",
         variant: "default",
         at: "",
     },
@@ -311,7 +311,7 @@ const RENDERED: &[Rendered] = &[
     Rendered {
         resource: &flute_cli2::groups::terminals::TERMINAL_STATUS,
         ident: "TERMINAL_STATUS",
-        operation_id: "flute-v2-get-terminals-terminalId-status",
+        operation_id: "flute-v2-get-terminals-terminalid-status",
         variant: "default",
         at: "",
     },
@@ -332,14 +332,14 @@ const RENDERED: &[Rendered] = &[
     Rendered {
         resource: &flute_cli2::groups::settings::PAYMENT_CONFIG,
         ident: "PAYMENT_CONFIG",
-        operation_id: "flute-v2-get-settings-payment-config",
+        operation_id: "flute-v2-get-settings-payment-configuration",
         variant: "default",
         at: "",
     },
     Rendered {
         resource: &flute_cli2::groups::settings::CONTACT_INFO,
         ident: "CONTACT_INFO",
-        operation_id: "flute-v2-get-settings-contact-information",
+        operation_id: "flute-v2-get-settings-locations",
         variant: "default",
         at: "",
     },
@@ -353,23 +353,30 @@ const RENDERED: &[Rendered] = &[
     Rendered {
         resource: &flute_cli2::groups::payment_links::PAYMENT_LINK,
         ident: "PAYMENT_LINK",
-        operation_id: "flute-v2-get-payment-links-paymentLinkId",
+        operation_id: "flute-v2-get-payment-links-paymentlinkid",
         variant: "default",
         at: "",
     },
     Rendered {
         resource: &flute_cli2::groups::payment_sessions::PAYMENT_SESSION,
         ident: "PAYMENT_SESSION",
-        operation_id: "flute-v2-get-payment-sessions-paymentSessionId",
+        operation_id: "flute-v2-get-payment-sessions-paymentsessionid",
         variant: "default",
         at: "",
     },
     Rendered {
         resource: &flute_cli2::groups::api_keys::API_KEY,
         ident: "API_KEY",
-        operation_id: "flute-v2-get-api-keys",
+        operation_id: "flute-v2-get-partner-api-keys",
         variant: "every key",
-        at: "/apiKeys/0",
+        at: "/items/0",
+    },
+    Rendered {
+        resource: &flute_cli2::groups::merchants::MERCHANT,
+        ident: "MERCHANT",
+        operation_id: "flute-v2-get-partner-merchants",
+        variant: "default",
+        at: "/items/0",
     },
     Rendered {
         resource: &flute_cli2::groups::applications::APPLICATION,
@@ -414,16 +421,9 @@ const RENDERED: &[Rendered] = &[
         at: "/items/0",
     },
     Rendered {
-        resource: &flute_cli2::groups::customers::CUSTOMER_CREATED,
-        ident: "CUSTOMER_CREATED",
-        operation_id: "flute-v2-post-customers",
-        variant: "minimal",
-        at: "",
-    },
-    Rendered {
         resource: &flute_cli2::groups::payment_methods::PAYMENT_METHOD_CREATED,
         ident: "PAYMENT_METHOD_CREATED",
-        operation_id: "flute-v2-post-payment-methods-cards",
+        operation_id: "flute-v2-post-payment-methods-card",
         variant: "required only",
         at: "",
     },
@@ -432,13 +432,6 @@ const RENDERED: &[Rendered] = &[
         ident: "TRANSACTION_CREATED",
         operation_id: "flute-v2-post-transactions",
         variant: "new card, automatic capture",
-        at: "",
-    },
-    Rendered {
-        resource: &flute_cli2::groups::payment_sessions::PAYMENT_SESSION_CREATED,
-        ident: "PAYMENT_SESSION_CREATED",
-        operation_id: "flute-v2-post-payment-sessions",
-        variant: "fully specified",
         at: "",
     },
 ];
@@ -583,19 +576,19 @@ const BOUND_ONLY: &[(&Resource, &str, &str)] = &[
     (
         &flute_cli2::groups::payment_methods::CARD_VIEW,
         "CARD_VIEW",
-        "flute-v2-get-payment-methods-paymentMethodId",
+        "flute-v2-get-payment-methods-paymentmethodid",
     ),
     (
         &flute_cli2::groups::payment_methods::ACH_VIEW,
         "ACH_VIEW",
-        "flute-v2-get-payment-methods-paymentMethodId",
+        "flute-v2-get-payment-methods-paymentmethodid",
     ),
 ];
 
 /// Pointers the CLI writes into a table's copy of a response rather than
-/// reading from it. `/card/expiry` joins `card.expirationMonth` and
-/// `card.expirationYear`, both declared, into one `MM/YY` row.
-const DERIVED: &[&str] = &["/card/expiry"];
+/// reading from it. `/cardDetails/expiry` joins `cardDetails.expirationMonth` and
+/// `cardDetails.expirationYear`, both declared, into one `MM/YY` row.
+const DERIVED: &[&str] = &["/cardDetails/expiry"];
 
 #[test]
 fn every_rendered_pointer_names_a_declared_response_field() {

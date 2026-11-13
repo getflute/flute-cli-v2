@@ -1,8 +1,9 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Create a merchant API key (POST /v2/api-keys).
+Create an API key for a merchant the partner account manages (POST /v2/partner/api-keys).
 
 The response contains `clientSecret`, which is shown only once. Store it securely immediately after creation.
 

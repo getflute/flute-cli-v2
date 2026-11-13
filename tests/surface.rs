@@ -122,25 +122,25 @@ static VOCABULARIES: &[Vocabulary] = &[
     Vocabulary {
         name: "payment_links::PaymentLinkStatus",
         values: || vocabulary::<flute_cli2::groups::payment_links::PaymentLinkStatus>(),
-        operation_id: "flute-v2-patch-payment-links-paymentLinkId",
+        operation_id: "flute-v2-patch-payment-links-paymentlinkid",
         field: "/paymentLinkStatus",
     },
     Vocabulary {
         name: "payment_links::ShareChannel",
         values: || vocabulary::<flute_cli2::groups::payment_links::ShareChannel>(),
-        operation_id: "flute-v2-post-payment-links-paymentLinkId-share",
+        operation_id: "flute-v2-post-payment-links-paymentlinkid-share",
         field: "/shareBy",
     },
     Vocabulary {
         name: "payment_sessions::SessionMode",
         values: || vocabulary::<flute_cli2::groups::payment_sessions::SessionMode>(),
-        operation_id: "flute-v2-post-payment-sessions",
-        field: "/mode",
+        operation_id: "flute-v2-post-payment-sessions-checkout",
+        field: "/paymentSessionMode",
     },
     Vocabulary {
         name: "payment_sessions::CustomerHandling",
         values: || vocabulary::<flute_cli2::groups::payment_sessions::CustomerHandling>(),
-        operation_id: "flute-v2-post-payment-sessions",
+        operation_id: "flute-v2-post-payment-sessions-checkout",
         field: "/customerHandling",
     },
     Vocabulary {

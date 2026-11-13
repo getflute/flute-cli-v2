@@ -86,8 +86,9 @@ pub struct ListCustomersArgs {
             "email",
             "firstName",
             "lastName",
-            "lastTransactionDate",
+            "lastTransactionOn",
             "mobilePhoneNumber",
+            "modifiedOn",
             "paymentMethodsCount",
         ]
     )]
@@ -177,18 +178,8 @@ pub struct UpdateCustomerArgs {
 pub fn build_list_customers_query(args: &ListCustomersArgs) -> Result<Vec<(&'static str, String)>> {
     args.pagination.validate()?;
     let mut query = args.pagination.query();
-    if args.asc {
-        query.push(("asc", "true".into()));
-    } else if args.desc {
-        query.push(("asc", "false".into()));
-    }
-    // The server ignores a direction that names no field, so a direction
-    // alone sorts by creation date, the field its default order uses.
-    let order_by = args
-        .sort_by
-        .clone()
-        .or_else(|| (args.asc || args.desc).then(|| "createdOn".to_string()));
-    common::push_str(&mut query, "orderBy", &order_by);
+    query.extend(common::sort_order(args.asc, args.desc));
+    common::push_str(&mut query, "sortBy", &args.sort_by);
     common::push_str(&mut query, "fullName", &args.full_name);
     common::push_str(&mut query, "email", &args.email);
     common::push_str(&mut query, "companyName", &args.company_name);
@@ -442,6 +433,10 @@ pub struct CreateCustomerArgs {
     /// Customer last name (required).
     #[arg(long)]
     pub last_name: String,
+    /// The merchant's own reference for the customer. Set on create only: it
+    /// cannot be changed afterward.
+    #[arg(long)]
+    pub external_id: Option<String>,
     /// Customer company name.
     #[arg(long = "company", value_name = "COMPANY")]
     pub company_name: Option<String>,
@@ -480,6 +475,7 @@ pub fn build_create_customer_body(args: &CreateCustomerArgs) -> Result<Value> {
     let mut body = Map::new();
     body.insert("firstName".into(), Value::String(args.first_name.clone()));
     body.insert("lastName".into(), Value::String(args.last_name.clone()));
+    common::put_str(&mut body, "externalId", &args.external_id);
     common::put_str(&mut body, "companyName", &args.company_name);
     common::put_str(&mut body, "email", &args.email);
     common::put_str(&mut body, "mobilePhoneNumber", &args.mobile_phone_number);
@@ -521,15 +517,13 @@ pub static CUSTOMER: Resource = Resource {
         "/companyName",
         "/email",
         "/mobilePhoneNumber",
-        "/cards/[]/paymentMethodId",
-        "/cards/[]/cardMask",
-        "/cards/[]/isDefault",
-        "/achAccounts/[]/paymentMethodId",
-        "/achAccounts/[]/accountNumber",
-        "/achAccounts/[]/isDefault",
+        "/paymentMethods/[]/paymentMethodId",
+        "/paymentMethods/[]/paymentMethodType",
+        "/paymentMethods/[]/paymentMethodName",
+        "/paymentMethods/[]/cardDetails/maskedCardNumber",
+        "/paymentMethods/[]/achDetails/maskedAccountNumber",
+        "/paymentMethods/[]/isDefault",
     ],
-    // The list item carries no creation timestamp, so the last column
-    // reports the most recent transaction instead of inventing a value.
     columns: &[
         Column {
             header: "ID",
@@ -554,32 +548,15 @@ pub static CUSTOMER: Resource = Resource {
         Column {
             header: "LAST TXN",
             width: 10,
-            cell: Cell::Derived(|v| render::date_only(v, "/lastTransactionDate")),
+            cell: Cell::Derived(|v| render::date_only(v, "/lastTransactionOn")),
         },
     ],
-    amounts: &["/transactionsVolume", "/lastTransactionAmount"],
+    amounts: &["/transactionsTotalAmount", "/lastTransactionAmount"],
     yes_no: &[
         "/hasSmsConsent",
         "/shouldUseBillingAsShippingAddress",
-        "/cards/[]/isDefault",
-        "/achAccounts/[]/isDefault",
+        "/paymentMethods/[]/isDefault",
     ],
-};
-
-/// A customer as `create` answers for it: the identifier and nothing else.
-///
-/// The create response carries `customerId` alone, so the read's rows would
-/// all be dashes; `customers get` reads the record back. The same envelope
-/// name and identifier as [`CUSTOMER`], so `--output json` and `quiet` cannot
-/// tell them apart.
-pub static CUSTOMER_CREATED: Resource = Resource {
-    object: "customer",
-    object_list: "customer_list",
-    id: "/customerId",
-    detail: &["/customerId"],
-    columns: &[],
-    amounts: &[],
-    yes_no: &[],
 };
 
 /// A person or a company: the API supplies whichever it has, and a customer
@@ -612,7 +589,7 @@ pub async fn dispatch(ctx: &Ctx, command: CustomersCommand) -> Result<()> {
                 .await?;
             render::one(
                 ctx,
-                &CUSTOMER_CREATED,
+                &CUSTOMER,
                 &common::body_of(resp.body)?,
                 resp.correlation_id,
             )
@@ -709,6 +686,14 @@ mod tests {
     }
 
     #[test]
+    fn the_external_id_is_sent_as_external_id() {
+        let mut args = minimal();
+        args.external_id = Some("CUST-EXT-1".into());
+        let body = build_create_customer_body(&args).unwrap();
+        assert_eq!(body["externalId"], "CUST-EXT-1");
+    }
+
+    #[test]
     fn nests_billing_address_under_billing_address_key() {
         let mut args = minimal();
         args.billing = BillingArgs {
@@ -791,8 +776,8 @@ mod tests {
             [
                 "pageIndex",
                 "pageSize",
-                "asc",
-                "orderBy",
+                "sortOrder",
+                "sortBy",
                 "fullName",
                 "email",
                 "companyName",
@@ -801,45 +786,23 @@ mod tests {
                 "createdTo"
             ]
         );
-        assert_eq!(q.iter().find(|(k, _)| *k == "asc").unwrap().1, "false");
+        assert_eq!(q.iter().find(|(k, _)| *k == "sortOrder").unwrap().1, "desc");
     }
 
-    /// `--asc` and `--desc` each send their direction; with neither, `asc`
-    /// is left to the server.
+    /// `--asc` and `--desc` each send `sortOrder` alone, and with neither
+    /// the order is left to the server. A direction needs no `--sort-by`:
+    /// the server applies one alone.
     #[test]
-    fn each_direction_flag_sends_asc_and_neither_sends_none() {
-        let asc = |asc, desc| {
+    fn each_direction_flag_sends_sort_order_alone() {
+        let query = |asc, desc| {
             let mut args = list_args();
             args.asc = asc;
             args.desc = desc;
-            let q = build_list_customers_query(&args).unwrap();
-            q.iter().find(|(k, _)| *k == "asc").map(|(_, v)| v.clone())
+            build_list_customers_query(&args).unwrap()
         };
-        assert_eq!(asc(true, false).as_deref(), Some("true"));
-        assert_eq!(asc(false, true).as_deref(), Some("false"));
-        assert_eq!(asc(false, false), None);
-    }
-
-    /// The server ignores a direction that names no field, so a direction
-    /// alone sorts by creation date, the field its default order uses.
-    #[test]
-    fn a_direction_without_sort_by_sorts_by_created_on() {
-        let order_by = |sort_by: Option<&str>, asc, desc| {
-            let args = ListCustomersArgs {
-                sort_by: sort_by.map(str::to_string),
-                asc,
-                desc,
-                ..Default::default()
-            };
-            let q = build_list_customers_query(&args).unwrap();
-            q.iter()
-                .find(|(k, _)| *k == "orderBy")
-                .map(|(_, v)| v.clone())
-        };
-        assert_eq!(order_by(None, true, false).as_deref(), Some("createdOn"));
-        assert_eq!(order_by(None, false, true).as_deref(), Some("createdOn"));
-        assert_eq!(order_by(Some("name"), true, false).as_deref(), Some("name"));
-        assert_eq!(order_by(None, false, false), None);
+        assert_eq!(query(true, false), [("sortOrder", "asc".to_string())]);
+        assert_eq!(query(false, true), [("sortOrder", "desc".to_string())]);
+        assert!(query(false, false).is_empty());
     }
 
     /// An empty filter string is not a filter.

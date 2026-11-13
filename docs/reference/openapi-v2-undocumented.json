@@ -1,0 +1,2900 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "flute2 harness: served, undocumented v2 operations",
+    "version": "0",
+    "description": "Operations the API serves that the published v2 reference does not document, in the reference's own shape. The test harness merges them into openapi-v2.json; a component already in that bundle keeps the bundle's definition."
+  },
+  "paths": {
+    "/v2/applications": {
+      "get": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Lists merchant applications",
+        "operationId": "flute-v2-get-applications",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "GET /v2/applications?pageIndex=0&pageSize=20&applicationStatus=InReview&createdFrom=2026-06-01&createdTo=2026-07-01 HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nAccept: application/json\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-get-applications\"></a>\n<span class=\"api-endpoint\">GET {{<a href=\"#urlbases\">baseURL</a>}}/v2/applications</span>\n\nThis endpoint lists the merchant applications the partner initiated.\n\nThe newest application number is listed first.\nThe `applicationStatus` field shows where each application stands in onboarding.\nThe application lifecycle webhooks report the individual events that move an application between statuses.\n\n<div class=\"note\">\nThis endpoint requires a partner API token.\nA merchant API token will result in a permissions error including possibly a 403 response.\n</div>\n\n<span class=\"api-seealso\">See Also:</span><br>\nTo create an application, see <a href=\"/api-reference/v2/applications/flute-v2-post-applications\" style=\"text-decoration: underline; font-weight: normal;\">POST /v2/applications</a>.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pagesize"
+          },
+          {
+            "name": "applicationStatus",
+            "in": "query",
+            "description": "Specifies the application status to filter the applications by.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Active | Approved.<br><br>The merchant can process payments. |\n| AutoDeclined | Declined automatically.<br><br>The merchant did not answer an information request in time. |\n| Cancelled | Withdrawn or removed before completion. Canceled applications are returned only when this value is `Cancelled`. |\n| InformationNeeded | Waiting on the merchant.<br><br>Additional information or documents are required before the review continues. |\n| InProgress | Started but not submitted.<br><br>The merchant, or a partner or agent on the merchant's behalf, has not yet submitted or signed the application. |\n| InReview | Submitted and under review.<br><br>No additional information is currently required from the merchant. |\n| Rejected | Declined.<br><br>The application will not move forward. |\n\nExample: InReview\n",
+            "schema": {
+              "$ref": "#/components/schemas/ApplicationStatus"
+            }
+          },
+          {
+            "name": "applicationId",
+            "in": "query",
+            "description": "Specifies the application identifier to filter the applications by.\n\nUse this value to retrieve a single application.\n\nExample: 8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d\n",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d"
+            }
+          },
+          {
+            "name": "createdFrom",
+            "in": "query",
+            "description": "Specifies the earliest created date to filter the applications by.\n\nThis value is inclusive.\nThe `createdFrom` value is inclusive.\nThe `createdTo` value is exclusive.\nFor example, the month of June 2026 is `createdFrom=2026-06-01` and `createdTo=2026-07-01`.\n\nSetting both `createdFrom` and `createdTo` creates a date range.\nFor example:\n* `createdFrom`: 2026-06-13\n* `createdTo`: 2027-03-25\n\nA date-time value (in an ISO 8601 UTC format) is also accepted.\n\nExamples:<br>\n2026-06-17<br>\n2026-06-17T14:37:22.418Z\n",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-06-17"
+            }
+          },
+          {
+            "name": "createdTo",
+            "in": "query",
+            "description": "Specifies the created date to filter the applications before.\n\nThis value is exclusive.\nThe `createdFrom` value is inclusive.\nThe `createdTo` value is exclusive.\nFor example, the month of June 2026 is `createdFrom=2026-06-01` and `createdTo=2026-07-01`.\n\nPass the day after the last day to include.\n\nA date-time value (in an ISO 8601 UTC format) is also accepted.\n\nSetting both `createdFrom` and `createdTo` creates a date range.\nFor example:\n* `createdFrom`: 2026-06-13\n* `createdTo`: 2027-03-25\n\nThe value must not be earlier than `createdFrom`.\n\nExamples:<br>\n2027-03-13<br>\n2027-03-13T09:26:51.183Z\n",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-07-01"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfListApplicationsResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Indicates every response field.\n\nEach item shows every application field.\n\nThe `pageInfo` structure shows every pagination field.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                          "applicationNumber": 4711,
+                          "businessName": "Corner Coffee",
+                          "mid": "932129304958123",
+                          "merchantId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "Active",
+                          "applicationStatusStartedAt": "2026-06-22T16:30:00.000Z",
+                          "createdOn": "2026-06-15T10:00:00.000Z",
+                          "invitedBy": "Jane Doe",
+                          "sentAt": "2026-06-15T10:05:00.000Z",
+                          "metadata": {
+                            "locationId": "loc_00441"
+                          }
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "SeveralApplications": {
+                    "summary": "Applications in different statuses",
+                    "description": "Shows applications at different points in onboarding.\n\nThe newest application number is listed first.\n\nUnboarded applications return `null` for `mid` and `merchantId`.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "9f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a",
+                          "applicationNumber": 4762,
+                          "businessName": "Lakeside Florist",
+                          "mid": null,
+                          "merchantId": null,
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "InProgress",
+                          "applicationStatusStartedAt": "2026-07-10T15:00:00.000Z",
+                          "createdOn": "2026-07-10T15:00:00.000Z",
+                          "invitedBy": "Jane Doe",
+                          "sentAt": "2026-07-10T15:01:00.000Z",
+                          "metadata": null
+                        },
+                        {
+                          "id": "6c7d8e9f-0a1b-4c2d-8e3f-4a5b6c7d8e9f",
+                          "applicationNumber": 4750,
+                          "businessName": "Harbor Bakery",
+                          "mid": null,
+                          "merchantId": null,
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "InformationNeeded",
+                          "applicationStatusStartedAt": "2026-07-08T11:45:00.000Z",
+                          "createdOn": "2026-07-05T08:20:00.000Z",
+                          "invitedBy": "Jane Doe",
+                          "sentAt": "2026-07-05T08:21:00.000Z",
+                          "metadata": null
+                        },
+                        {
+                          "id": "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
+                          "applicationNumber": 4733,
+                          "businessName": "Marcus's Pickup Shop",
+                          "mid": null,
+                          "merchantId": null,
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "InReview",
+                          "applicationStatusStartedAt": "2026-07-02T13:10:00.000Z",
+                          "createdOn": "2026-06-30T09:15:00.000Z",
+                          "invitedBy": "Ada Lovelace",
+                          "sentAt": null,
+                          "metadata": {
+                            "locationId": "loc_00512"
+                          }
+                        },
+                        {
+                          "id": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                          "applicationNumber": 4711,
+                          "businessName": "Corner Coffee",
+                          "mid": "932129304958123",
+                          "merchantId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "Active",
+                          "applicationStatusStartedAt": "2026-06-22T16:30:00.000Z",
+                          "createdOn": "2026-06-15T10:00:00.000Z",
+                          "invitedBy": "Jane Doe",
+                          "sentAt": "2026-06-15T10:05:00.000Z",
+                          "metadata": {
+                            "locationId": "loc_00441"
+                          }
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 4,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "FilteredByStatus": {
+                    "summary": "Filtered by status",
+                    "description": "Shows the results of `applicationStatus=InReview`.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b",
+                          "applicationNumber": 4733,
+                          "businessName": "Marcus's Pickup Shop",
+                          "mid": null,
+                          "merchantId": null,
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "InReview",
+                          "applicationStatusStartedAt": "2026-07-02T13:10:00.000Z",
+                          "createdOn": "2026-06-30T09:15:00.000Z",
+                          "invitedBy": "Ada Lovelace",
+                          "sentAt": null,
+                          "metadata": {
+                            "locationId": "loc_00512"
+                          }
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "CancelledApplications": {
+                    "summary": "Cancelled applications",
+                    "description": "Shows the results of `applicationStatus=Cancelled`.\n\nCancelled applications are returned only when requested this way.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "2a3b4c5d-6e7f-4809-9a1b-2c3d4e5f6071",
+                          "applicationNumber": 4698,
+                          "businessName": "Elm Street Deli",
+                          "mid": null,
+                          "merchantId": null,
+                          "processor": "Processor Name",
+                          "sponsor": "Sponsor Bank Name",
+                          "partner": "Acme Partners",
+                          "partnerUser": {
+                            "firstName": "Ada",
+                            "lastName": "Lovelace"
+                          },
+                          "applicationStatus": "Cancelled",
+                          "applicationStatusStartedAt": "2026-06-12T10:00:00.000Z",
+                          "createdOn": "2026-06-01T12:00:00.000Z",
+                          "invitedBy": "Jane Doe",
+                          "sentAt": "2026-06-01T12:01:00.000Z",
+                          "metadata": null
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "NoResults": {
+                    "summary": "No results",
+                    "description": "Shows a search that matches no applications.\n",
+                    "value": {
+                      "items": [],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 0,
+                        "totalPages": 0,
+                        "hasMore": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Applications"
+        ],
+        "summary": "Creates a merchant application",
+        "operationId": "flute-v2-post-applications",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "POST /v2/applications HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nContent-Type: application/json\nAccept: application/json\nidempotency-key: 6a1f7e2c-4b3d-4e5a-8f9c-1d2e3f4a5b6c\n\n{\n  \"deliveryMethod\": \"PartnerDirect\",\n  \"email\": \"marcus@example.com\",\n  \"partnerUserId\": \"3f2504e0-4f89-11d3-9a0c-0305e82c3301\",\n  \"processorId\": 1,\n  \"scheduleAId\": \"b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f\",\n  \"splitProfileId\": \"c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70\",\n  \"pricingTemplateIds\": [\n    \"d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081\"\n  ],\n  \"metadata\": {\n    \"locationId\": \"loc_00441\"\n  },\n  \"businessInformation\": {\n    \"dbaName\": \"Marcus's Pickup Shop\",\n    \"legalName\": \"Marcus's Pickup Shop LLC\",\n    \"typeOfBusiness\": \"LimitedLiability\",\n    \"businessPhone\": \"+15550148000\",\n    \"website\": \"https://example.com\"\n  },\n  \"locationAddress\": {\n    \"typeOfLocation\": \"StoreFront\",\n    \"addressLine1\": \"412 Harbor Ave\",\n    \"city\": \"Portland\",\n    \"regionCode\": \"OR\",\n    \"postalCode\": \"97201\",\n    \"countryCode\": \"US\"\n  },\n  \"isLegalAddressTheSame\": true,\n  \"owner1\": {\n    \"firstName\": \"Marcus\",\n    \"lastName\": \"Alvarez\",\n    \"email\": \"marcus@example.com\",\n    \"phoneNumber\": \"+15550148000\",\n    \"ownership\": 100\n  },\n  \"isPrimaryContactTheSame\": true\n}\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-post-applications\"></a>\n<span class=\"api-endpoint\">POST {{<a href=\"#urlbases\">baseURL</a>}}/v2/applications</span>\n\nThis endpoint invites a merchant to complete a pre-filled merchant application.\n\nThe request can be as small as the business name and the merchant's email address.\nIt can also include as much of the application as the partner holds.\nEvery field left out stays empty for the merchant to fill in.\nThis includes sensitive fields such as Social Security numbers and bank details.\n\nThe application is attributed to `partnerUserId`.\nThe `scheduleAId` and `splitProfileId` values must belong to that partner user.\nTo list them, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-schedule-as\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/schedule-as</a> and <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-split-profiles\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/split-profiles</a>.\n\nWith `Iframe`, the merchant completes and signs the application without creating a Flute account.\nThe frame posts two messages to the partner's page.\nEach message has a `type` and an `applicationId`.\n* `arise:application-submitted` is posted when the merchant submits the application.\n* `arise:application-signed` is posted when the frame returns from signing.\n\nCheck that `event.origin` matches the origin of `applicationUrl` before acting on a message.\nTreat the messages as a cue to refresh the page, not as the application's state.\nThe webhooks and <a href=\"/api-reference/v2/applications/flute-v2-get-applications\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/applications</a> remain the source of truth.\nThe frame navigates to the signing provider and back.\nDo not sandbox the frame in a way that blocks navigation or scripts.\n\nThe `metadata` value correlates the application with the partner's own records.\nIt is stored as sent.\nIt is returned on the response and by <a href=\"/api-reference/v2/applications/flute-v2-get-applications\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/applications</a>.\n\nThis endpoint is idempotent.\nSee the `idempotency-key` header entry.\nFor more information, see <a href=\"/docs/getting-started/idempotency\" target=\"_blank\" style=\"text-decoration: underline; font-weight: normal;\">Idempotency</a>.\n\n<div class=\"note\">\nThis endpoint requires a partner API token.\nA merchant API token will result in a permissions error including possibly a 403 response.\n</div>\n\n<span class=\"api-seealso\">See Also:</span><br>\nTo list applications, see <a href=\"/api-reference/v2/applications/flute-v2-get-applications\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/applications</a>.<br>\nTo find partner users, see <a href=\"/api-reference/v2/users/flute-v2-get-users\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users</a>.<br>\nTo list pricing templates, see <a href=\"/api-reference/v2/pricing-templates/flute-v2-get-pricing-templates\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/pricing-templates</a>.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/idempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Merchant application details.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateApplicationRequestDto"
+              },
+              "examples": {
+                "AllFields": {
+                  "summary": "All fields",
+                  "description": "Specifies every request field.\n\nMost applications send only some of these fields.\nEvery field left out stays empty for the merchant to fill in.\n",
+                  "value": {
+                    "deliveryMethod": "PartnerDirect",
+                    "email": "marcus@example.com",
+                    "partnerUserId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                    "processorId": 1,
+                    "scheduleAId": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f",
+                    "splitProfileId": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70",
+                    "pricingTemplateIds": [
+                      "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081",
+                      "e0b5cad3-7f4d-4b0a-8e5c-4d5e6f708192"
+                    ],
+                    "metadata": {
+                      "locationId": "loc_00441",
+                      "crmAccount": "ACC-20931"
+                    },
+                    "businessInformation": {
+                      "dbaName": "Marcus's Pickup Shop",
+                      "legalName": "Marcus's Pickup Shop LLC",
+                      "mccCodeAliasId": "5e1c2a9b-7d3f-4b8e-a6c1-9f0d2e3b4a57",
+                      "detailedExplanationWhatDoYouSell": "Package pickup counter and shipping supplies",
+                      "merchantType": "New",
+                      "typeOfBusiness": "LimitedLiability",
+                      "businessEstablishedDate": "2019-04-01",
+                      "taxId": "201234567",
+                      "website": "https://example.com",
+                      "businessPhone": "+15550148000",
+                      "customerServicePhone": "+15550148001",
+                      "businessEmail": "hello@marcuspickup.example",
+                      "isMerchantOptsOutReceivingFutureCommercialFromAmex": false,
+                      "documentationMailingAddress": "LegalAddress",
+                      "swiped": 20,
+                      "keyed": 20,
+                      "eCommerce": 60,
+                      "minDaysToDelivery": 0,
+                      "avgDaysToDelivery": 2,
+                      "maxDaysToDelivery": 7,
+                      "desiredLimits": {
+                        "monthlyVMcD": 20000,
+                        "avgTicketVMcD": 100,
+                        "highTicketVMcD": 5000,
+                        "monthlyAmex": 20000,
+                        "avgTicketAmex": 100,
+                        "highTicketAmex": 5000
+                      },
+                      "sellingOutsideOfUs": false,
+                      "siteInspectionType": "Agent",
+                      "bankInfo": {
+                        "routing": "123456789",
+                        "bank": "Texas Bank and Trust",
+                        "account": "752111",
+                        "accountName": "Marcus's Pickup Shop LLC"
+                      }
+                    },
+                    "locationAddress": {
+                      "addressLine1": "412 Harbor Ave",
+                      "addressLine2": "Suite 3",
+                      "city": "Portland",
+                      "regionCode": "OR",
+                      "postalCode": "97201",
+                      "countryCode": "US",
+                      "typeOfLocation": "Other",
+                      "locationIfOther": "Kiosk inside a shopping mall"
+                    },
+                    "isLegalAddressTheSame": false,
+                    "legalAddress": {
+                      "addressLine1": "1200 NW Naito Pkwy",
+                      "addressLine2": "Floor 4",
+                      "city": "Portland",
+                      "regionCode": "OR",
+                      "postalCode": "97209",
+                      "countryCode": "US"
+                    },
+                    "owner1": {
+                      "firstName": "Marcus",
+                      "lastName": "Alvarez",
+                      "title": "Owner",
+                      "phoneNumber": "+15550148000",
+                      "email": "marcus@example.com",
+                      "ssn": "123456789",
+                      "dateOfBirth": "1990-01-02",
+                      "address": {
+                        "addressLine1": "88 Willow Ct",
+                        "addressLine2": null,
+                        "city": "Portland",
+                        "regionCode": "OR",
+                        "postalCode": "97205",
+                        "countryCode": "US"
+                      },
+                      "ownership": 60
+                    },
+                    "owner2": {
+                      "firstName": "Dana",
+                      "lastName": "Alvarez",
+                      "title": "Owner",
+                      "phoneNumber": "+15550148010",
+                      "email": "dana@example.com",
+                      "ssn": "987654321",
+                      "dateOfBirth": "1988-07-14",
+                      "address": {
+                        "addressLine1": "88 Willow Ct",
+                        "addressLine2": null,
+                        "city": "Portland",
+                        "regionCode": "OR",
+                        "postalCode": "97205",
+                        "countryCode": "US"
+                      },
+                      "ownership": 20
+                    },
+                    "owner3": {
+                      "firstName": "Lee",
+                      "lastName": "Park",
+                      "title": "Owner",
+                      "phoneNumber": "+15550148020",
+                      "email": "lee@example.com",
+                      "ssn": "234567891",
+                      "dateOfBirth": "1985-03-30",
+                      "address": {
+                        "addressLine1": "19 Birch St",
+                        "addressLine2": null,
+                        "city": "Beaverton",
+                        "regionCode": "OR",
+                        "postalCode": "97005",
+                        "countryCode": "US"
+                      },
+                      "ownership": 10
+                    },
+                    "owner4": {
+                      "firstName": "Sam",
+                      "lastName": "Ortiz",
+                      "title": "Owner",
+                      "phoneNumber": "+15550148030",
+                      "email": "sam@example.com",
+                      "ssn": "345678912",
+                      "dateOfBirth": "1992-11-05",
+                      "address": {
+                        "addressLine1": "710 Oak Ave",
+                        "addressLine2": "Apt 2B",
+                        "city": "Portland",
+                        "regionCode": "OR",
+                        "postalCode": "97214",
+                        "countryCode": "US"
+                      },
+                      "ownership": 10
+                    },
+                    "authorizedSigner": {
+                      "firstName": "Riley",
+                      "lastName": "Chen",
+                      "title": "Controller",
+                      "phoneNumber": "+15550148040",
+                      "email": "riley@example.com",
+                      "ssn": "456789123",
+                      "dateOfBirth": "1987-09-21",
+                      "address": {
+                        "addressLine1": "55 Cedar Ln",
+                        "addressLine2": null,
+                        "city": "Portland",
+                        "regionCode": "OR",
+                        "postalCode": "97210",
+                        "countryCode": "US"
+                      }
+                    },
+                    "isPrimaryContactTheSame": false,
+                    "primaryContact": {
+                      "firstName": "Jordan",
+                      "lastName": "Reyes",
+                      "title": "Store Manager",
+                      "phoneNumber": "+15550148050",
+                      "email": "jordan@example.com"
+                    },
+                    "achProcessor": "Straddle",
+                    "achProcessorData": {
+                      "monthlyVolumeAch": 15000,
+                      "monthlyVolumeAchPayouts": 5000,
+                      "highTicketAch": 2500,
+                      "highTicketAchPayouts": 1000,
+                      "ticketCountAch": 150,
+                      "ticketCountAchPayouts": 20,
+                      "customerType": "Individuals",
+                      "paymentAuthorizationType": "OnlineOrMobileApp",
+                      "statementDescriptor": "MARCUSSHOP",
+                      "useOfPaymentServiceDescription": "Monthly membership dues collected from customers.",
+                      "billingRouting": "123456789",
+                      "billingBank": "Texas Bank and Trust",
+                      "billingAccount": "752111",
+                      "billingAccountName": "Marcus's Pickup Shop LLC"
+                    }
+                  }
+                },
+                "MinimumEmail": {
+                  "summary": "Minimum fields, Flute emails the merchant",
+                  "description": "Shows the minimum request.\n\nOnly `businessInformation.dbaName` is sent for the business.\nFlute emails the invitation to `email`.\n",
+                  "value": {
+                    "deliveryMethod": "Email",
+                    "email": "marcus@example.com",
+                    "partnerUserId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                    "processorId": 1,
+                    "scheduleAId": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f",
+                    "splitProfileId": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70",
+                    "businessInformation": {
+                      "dbaName": "Marcus's Pickup Shop"
+                    }
+                  }
+                },
+                "PrefilledPartnerDirect": {
+                  "summary": "Pre-filled, the partner delivers the link",
+                  "description": "Shows a partially pre-filled application.\n\nOne pricing template places the merchant directly on that template.\nNothing is sent to the merchant.\nThe partner delivers `applicationUrl` itself.\n",
+                  "value": {
+                    "deliveryMethod": "PartnerDirect",
+                    "email": "marcus@example.com",
+                    "partnerUserId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                    "processorId": 1,
+                    "scheduleAId": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f",
+                    "splitProfileId": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70",
+                    "pricingTemplateIds": [
+                      "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081"
+                    ],
+                    "metadata": {
+                      "locationId": "loc_00441"
+                    },
+                    "businessInformation": {
+                      "dbaName": "Marcus's Pickup Shop",
+                      "legalName": "Marcus's Pickup Shop LLC",
+                      "typeOfBusiness": "LimitedLiability",
+                      "businessPhone": "+15550148000",
+                      "website": "https://example.com"
+                    },
+                    "locationAddress": {
+                      "typeOfLocation": "StoreFront",
+                      "addressLine1": "412 Harbor Ave",
+                      "city": "Portland",
+                      "regionCode": "OR",
+                      "postalCode": "97201",
+                      "countryCode": "US"
+                    },
+                    "isLegalAddressTheSame": true,
+                    "owner1": {
+                      "firstName": "Marcus",
+                      "lastName": "Alvarez",
+                      "email": "marcus@example.com",
+                      "phoneNumber": "+15550148000",
+                      "ownership": 100
+                    },
+                    "isPrimaryContactTheSame": true
+                  }
+                },
+                "EmbeddedIframe": {
+                  "summary": "Embedded in an iframe",
+                  "description": "Shows an application completed inside an iframe on the partner's page.\n\nThe merchant completes and signs the application without creating a Flute account.\n",
+                  "value": {
+                    "deliveryMethod": "Iframe",
+                    "email": "marcus@example.com",
+                    "partnerUserId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                    "processorId": 1,
+                    "scheduleAId": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f",
+                    "splitProfileId": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70",
+                    "businessInformation": {
+                      "dbaName": "Marcus's Pickup Shop"
+                    },
+                    "metadata": {
+                      "locationId": "loc_00441"
+                    }
+                  }
+                },
+                "AchEnrollment": {
+                  "summary": "ACH enrollment",
+                  "description": "Shows an application that enrolls the merchant for ACH processing.\n\nThe merchant completes the remaining `achProcessorData` fields before submitting.\n",
+                  "value": {
+                    "deliveryMethod": "Email",
+                    "email": "marcus@example.com",
+                    "partnerUserId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                    "processorId": 1,
+                    "scheduleAId": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f",
+                    "splitProfileId": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70",
+                    "businessInformation": {
+                      "dbaName": "Lakeside Fitness"
+                    },
+                    "achProcessor": "Straddle",
+                    "achProcessorData": {
+                      "monthlyVolumeAch": 15000,
+                      "ticketCountAch": 150,
+                      "customerType": "Individuals",
+                      "paymentAuthorizationType": "OnlineOrMobileApp"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateApplicationResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Indicates every response field.\n",
+                    "value": {
+                      "applicationId": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                      "applicationUrl": "https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com",
+                      "metadata": {
+                        "locationId": "loc_00441",
+                        "crmAccount": "ACC-20931"
+                      },
+                      "deliveryMethod": "PartnerDirect",
+                      "createdOn": "2026-09-29T14:02:11.000Z"
+                    }
+                  },
+                  "Email": {
+                    "summary": "Flute emails the merchant",
+                    "description": "Shows the response to an `Email` delivery.\n\nThe invitation is emailed.\n`applicationUrl` is also returned.\n\nNo metadata was sent, so `metadata` is `null`.\n",
+                    "value": {
+                      "applicationId": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                      "applicationUrl": "https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com",
+                      "metadata": null,
+                      "deliveryMethod": "Email",
+                      "createdOn": "2026-09-29T14:02:11.000Z"
+                    }
+                  },
+                  "PartnerDirect": {
+                    "summary": "The partner delivers the link",
+                    "description": "Shows the response to a `PartnerDirect` delivery.\n\nNothing is sent to the merchant.\nDeliver `applicationUrl` to the merchant.\n",
+                    "value": {
+                      "applicationId": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                      "applicationUrl": "https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com",
+                      "metadata": {
+                        "locationId": "loc_00441"
+                      },
+                      "deliveryMethod": "PartnerDirect",
+                      "createdOn": "2026-09-29T14:02:11.000Z"
+                    }
+                  },
+                  "Iframe": {
+                    "summary": "Embedded in an iframe",
+                    "description": "Shows the response to an `Iframe` delivery.\n\nEmbed `applicationUrl` in an iframe on the partner's page.\n",
+                    "value": {
+                      "applicationId": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d",
+                      "applicationUrl": "https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com",
+                      "metadata": {
+                        "locationId": "loc_00441"
+                      },
+                      "deliveryMethod": "Iframe",
+                      "createdOn": "2026-09-29T14:02:11.000Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "409": {
+            "$ref": "#/components/responses/409"
+          },
+          "422": {
+            "$ref": "#/components/responses/422"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/v2/pricing-templates": {
+      "get": {
+        "tags": [
+          "Pricing Templates"
+        ],
+        "summary": "Lists pricing templates",
+        "operationId": "flute-v2-get-pricing-templates",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "GET /v2/pricing-templates HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nAccept: application/json\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-get-pricing-templates\"></a>\n<span class=\"api-endpoint\">GET {{<a href=\"#urlbases\">baseURL</a>}}/v2/pricing-templates</span>\n\nThis endpoint lists the pricing templates for the partner account.\n\nEach entry returns the template's `id`, `name`, `displayName`, and `isDefault` values.\nIt does not return the fee values.\nPricing is managed in the partner dashboard.\n\nUse the `id` values in `pricingTemplateIds` when creating a merchant application.\nOne identifier places the merchant directly on that template.\nSeveral identifiers let the merchant choose one of them.\nTemplates marked `isDefault` are offered when an application is created without `pricingTemplateIds`.\n\nAll templates are returned in one response.\nThe list is not paginated.\n\nThis endpoint requires a partner API token.\nA merchant API token will result in a permissions error including possibly a 403 response.\n",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPricingTemplatesResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Shows every response field.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
+                          "name": "Flat Rate",
+                          "displayName": "Flat Rate: fees paid by the merchant",
+                          "isDefault": true
+                        }
+                      ]
+                    }
+                  },
+                  "SeveralTemplates": {
+                    "summary": "Several pricing templates",
+                    "description": "Returns the partner's pricing templates.\n\nFlat Rate is the default template.\n\nDual Pricing and Interchange Plus are offered only when their identifiers are sent.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081",
+                          "name": "Dual Pricing",
+                          "displayName": "Dual Pricing: fees paid by the cardholder",
+                          "isDefault": false
+                        },
+                        {
+                          "id": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
+                          "name": "Flat Rate",
+                          "displayName": "Flat Rate: fees paid by the merchant",
+                          "isDefault": true
+                        },
+                        {
+                          "id": "7a3c1e95-2b48-4d06-9f71-5e8b0c4d2a16",
+                          "name": "Interchange Plus",
+                          "displayName": "Interchange Plus: interchange cost plus a fixed markup",
+                          "isDefault": false
+                        }
+                      ]
+                    }
+                  },
+                  "NoTemplates": {
+                    "summary": "No pricing templates",
+                    "description": "The partner has no pricing templates.\n\nitems is empty.\n",
+                    "value": {
+                      "items": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/v2/users": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists users",
+        "operationId": "flute-v2-get-users",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "GET /v2/users?pageIndex=0&pageSize=20&userType=Partner HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nAccept: application/json\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-get-users\"></a>\n<span class=\"api-endpoint\">GET {{<a href=\"#urlbases\">baseURL</a>}}/v2/users</span>\n\nThis endpoint lists the users the API token can access.\n\nEach entry returns the user's `id` and `email`.\nA partner API token returns the partner account's users, its merchants' users, and the applicants it invited.\nA merchant API token returns only that merchant's users.\nThe `userType` parameter narrows the results to one type of account.\nThe `email` parameter finds one user directly.\n\nA sandbox API token returns only sandbox accounts.\nIt returns no applicants, since merchant applications exist only in production.\n\nThis endpoint does not require a specific API token. Either a merchant or partner API token can be used.\n\n<span class=\"api-seealso\">See Also:</span><br>\nTo list a partner user's Schedule A pricing schedules, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-schedule-as\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/schedule-as</a>.<br>\nTo list a partner user's Split Profiles, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-split-profiles\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/split-profiles</a>.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/page"
+          },
+          {
+            "$ref": "#/components/parameters/pagesize"
+          },
+          {
+            "name": "userType",
+            "in": "query",
+            "description": "Specifies filters by the type of account a user belongs to.\n\nValid values are:\n\n| Type      | Meaning |\n|-----------|---------|\n| Applicant | A merchant applicant invited by the partner. |\n| Merchant  | A user of one of the partner's merchants, or of the merchant itself. |\n| Partner   | A user of the partner account. This returns only users who can create onboarding invitations. |\n\nExample: Partner\n",
+            "schema": {
+              "$ref": "#/components/schemas/UserType"
+            }
+          },
+          {
+            "name": "email",
+            "in": "query",
+            "description": "Specifies filters by the user's email address.\n\nThe value must be a valid email address.\n\nExample: ada@partner.example\n",
+            "schema": {
+              "type": "string",
+              "format": "email",
+              "example": "ada@partner.example"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageOfListUsersResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Indicates every response field.\n\nEach item shows every user field.\n\nThe `pageInfo` structure shows every pagination field.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "email": "ada@partner.example"
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "PartnerToken": {
+                    "summary": "All users, partner API token",
+                    "description": "Returns the partner's users, its merchants' users, and its invited applicants.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "email": "ada@partner.example"
+                        },
+                        {
+                          "id": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
+                          "email": "marcus@partner.example"
+                        },
+                        {
+                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "email": "grace@pepparedstreetcafe.example"
+                        },
+                        {
+                          "id": "e7c3a915-2d48-4b60-8f1e-4a6d0c9b2e73",
+                          "email": "owner@cornercoffee.example"
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 4,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "PartnerUsersOnly": {
+                    "summary": "Partner users only",
+                    "description": "Request: userType=Partner.\n\nOnly users who can create onboarding invitations are returned.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "email": "ada@partner.example"
+                        },
+                        {
+                          "id": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
+                          "email": "marcus@partner.example"
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 2,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "ByEmail": {
+                    "summary": "Find a user by email",
+                    "description": "Request: email=grace@pepparedstreetcafe.example.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "email": "grace@pepparedstreetcafe.example"
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "MerchantToken": {
+                    "summary": "Merchant API token",
+                    "description": "Returns only the merchant's own users.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "email": "grace@pepparedstreetcafe.example"
+                        }
+                      ],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 1,
+                        "totalPages": 1,
+                        "hasMore": false
+                      }
+                    }
+                  },
+                  "NoResults": {
+                    "summary": "No matching users",
+                    "description": "Request: userType=Applicant.\n\nNo applicants match, so items is empty.\n\nA sandbox API token always returns no applicants.\n",
+                    "value": {
+                      "items": [],
+                      "pageInfo": {
+                        "pageIndex": 0,
+                        "pageSize": 20,
+                        "totalItems": 0,
+                        "totalPages": 0,
+                        "hasMore": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/v2/users/{userId}/schedule-as": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists a partner user's Schedule A pricing schedules",
+        "operationId": "flute-v2-get-users-userid-schedule-as",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "GET /v2/users/3f2504e0-4f89-11d3-9a0c-0305e82c3301/schedule-as HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nAccept: application/json\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-get-users-userid-schedule-as\"></a>\n<span class=\"api-endpoint\">GET {{<a href=\"#urlbases\">baseURL</a>}}/v2/users/{{userId}}/schedule-as</span>\n\nThis endpoint lists the active Schedule A pricing schedules for a partner user.\n\nA Schedule A is a pricing schedule.\nIt can be assigned to a merchant application created for that user.\nUse the `id` of the chosen Schedule A when creating the application.\n\nThe user must belong to the partner account.\nAny other `userId` value returns a 404 response.\n\nAll Schedule A pricing schedules are returned in one response.\nThe list is not paginated.\n\nThis endpoint requires a partner API token.\nA merchant API token will result in a permissions error including possibly a 403 response.\n\n<span class=\"api-seealso\">See Also:</span><br>\nTo list users, see <a href=\"/api-reference/v2/users/flute-v2-get-users\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users</a>.<br>\nTo list a partner user's Split Profiles, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-split-profiles\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/split-profiles</a>.\n",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "x-method": "path",
+            "description": "Specifies the partner user identifier.\n\nThe user must belong to the partner account.\n\nExample: 3f2504e0-4f89-11d3-9a0c-0305e82c3301\n",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListScheduleAsResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Shows every response field.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "8a1f3c2e-5b7d-4e9a-b1c3-d2e4f6a8b0c1",
+                          "name": "Processor Name",
+                          "processorId": 538
+                        }
+                      ]
+                    }
+                  },
+                  "SeveralScheduleAs": {
+                    "summary": "Several Schedule A pricing schedules",
+                    "description": "Returns the user's active Schedule A pricing schedules.\n\nTwo are limited to one processor.\n\nprocessorId is null for the one that applies to any processor.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "8a1f3c2e-5b7d-4e9a-b1c3-d2e4f6a8b0c1",
+                          "name": "Processor Name",
+                          "processorId": 538
+                        },
+                        {
+                          "id": "2c7e9a14-8d35-4b60-a1f9-6e3b0d5c8a27",
+                          "name": "Processor Name High Volume",
+                          "processorId": 652
+                        },
+                        {
+                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "name": "Any Processor Interchange Plus",
+                          "processorId": null
+                        }
+                      ]
+                    }
+                  },
+                  "NoScheduleAs": {
+                    "summary": "No Schedule A pricing schedules",
+                    "description": "The user has no active Schedule A pricing schedules.\n\nitems is empty.\n",
+                    "value": {
+                      "items": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    },
+    "/v2/users/{userId}/split-profiles": {
+      "get": {
+        "tags": [
+          "Users"
+        ],
+        "summary": "Lists a partner user's Split Profiles",
+        "operationId": "flute-v2-get-users-userid-split-profiles",
+        "x-codeSamples": [
+          {
+            "lang": "HTTP",
+            "label": "HTTP",
+            "source": "GET /v2/users/3f2504e0-4f89-11d3-9a0c-0305e82c3301/split-profiles HTTP/1.1\nHost: sandbox.api.flute.com\nAuthorization: Bearer <YOUR_JWT_HERE>\nAccept: application/json\n"
+          }
+        ],
+        "description": "<a id=\"flute-v2-get-users-userid-split-profiles\"></a>\n<span class=\"api-endpoint\">GET {{<a href=\"#urlbases\">baseURL</a>}}/v2/users/{{userId}}/split-profiles</span>\n\nThis endpoint lists the active residual Split Profiles for a partner user.\n\nA Split Profile defines how residuals are shared.\nIt can be assigned to a merchant application created for that user.\nUse the `id` of the chosen Split Profile when creating the application.\n\nThe user must belong to the partner account.\nAny other `userId` value returns a 404 response.\n\nAll Split Profiles are returned in one response.\nThe list is not paginated.\n\nThis endpoint requires a partner API token.\nA merchant API token will result in a permissions error including possibly a 403 response.\n\n<span class=\"api-seealso\">See Also:</span><br>\nTo list users, see <a href=\"/api-reference/v2/users/flute-v2-get-users\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users</a>.<br>\nTo list a partner user's Schedule A pricing schedules, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-schedule-as\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/schedule-as</a>.\n",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "x-method": "path",
+            "description": "Specifies the partner user identifier.\n\nThe user must belong to the partner account.\n\nExample: 3f2504e0-4f89-11d3-9a0c-0305e82c3301\n",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSplitProfilesResponseDto"
+                },
+                "examples": {
+                  "AllFields": {
+                    "summary": "All fields",
+                    "description": "Shows every response field.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "c3d5e7f9-1a2b-4c3d-9e4f-a5b6c7d8e9f0",
+                          "name": "Default Split",
+                          "isHighRisk": false,
+                          "isDefault": true
+                        }
+                      ]
+                    }
+                  },
+                  "SeveralSplitProfiles": {
+                    "summary": "Several Split Profiles",
+                    "description": "Returns the user's active Split Profiles.\n\nDefault Split is the default.\n\nHigh Risk Split is for high-risk merchants.\n",
+                    "value": {
+                      "items": [
+                        {
+                          "id": "c3d5e7f9-1a2b-4c3d-9e4f-a5b6c7d8e9f0",
+                          "name": "Default Split",
+                          "isHighRisk": false,
+                          "isDefault": true
+                        },
+                        {
+                          "id": "d4e6f8a0-2b3c-4d4e-af5a-b6c7d8e9f0a1",
+                          "name": "High Risk Split",
+                          "isHighRisk": true,
+                          "isDefault": false
+                        },
+                        {
+                          "id": "5f8a2c61-9e47-4b03-8d1c-7a4e6b0f2d95",
+                          "name": "Referral Partner Split",
+                          "isHighRisk": false,
+                          "isDefault": false
+                        }
+                      ]
+                    }
+                  },
+                  "NoSplitProfiles": {
+                    "summary": "No Split Profiles",
+                    "description": "The user has no active Split Profiles.\n\nitems is empty.\n",
+                    "value": {
+                      "items": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/400"
+          },
+          "401": {
+            "$ref": "#/components/responses/401"
+          },
+          "403": {
+            "$ref": "#/components/responses/403"
+          },
+          "404": {
+            "$ref": "#/components/responses/404"
+          },
+          "429": {
+            "$ref": "#/components/responses/429"
+          },
+          "500": {
+            "$ref": "#/components/responses/500"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "idempotencyKey": {
+        "name": "idempotency-key",
+        "in": "header",
+        "required": false,
+        "description": "Specifies the client-generated `idempotency-key`.\n\nThis key is optional.\nWe recommend using the key to prevent multiple invocations of the operation.\nThis key makes this request safely retryable, or idempotent.\nIf the idempotency key is not included, the call will not have idempotency protection.\n\nA retry with the same key, made within the retention window, returns the original response verbatim.\nThe operation is not repeated.\nThe retention window, also called the TTL (time to live) is 1440 minutes (24 hours) by default but this setting may be changed.\n\nA retry with the same key while the original request is still processing returns `409 Conflict` (`IdempotencyKeyInProgress`).\nRetry again after a short delay.\n\nReusing the same key with a different request body returns `422 Unprocessable Content` (`IdempotencyKeyConflict`).\nGenerate a new key for each distinct operation.\n\nA `500` series server error is not stored against the key.\nA retry with the same key after a `500` series response processes the request again.\n",
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "maxLength": 255,
+          "example": "6a1f7e2c-4b3d-4e5a-8f9c-1d2e3f4a5b6c"
+        }
+      },
+      "page": {
+        "name": "pageIndex",
+        "in": "query",
+        "description": "Specifies the page number of the returned search results.\n\nA page is considered each set of the `pageSize` values.\n\nThe page count is zero-based.\nThe maximum for `pageIndex`, or the page number, is the `pageSize` divided by the `total` count rounded down.\nFor example, the `pageSize` is 50 and the `total` is 130.\nThat means there are three pages, but the `pageIndex` value is in the inclusive range from zero to two.\n\nValue restrictions include:\n* A value less than zero is not permitted.<br>\n* Values equal to or greater than `totalPages` end successfully but will not return any items.\n\nFor page size information, see `pageSize`.\n\nExample: 0\n",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 0,
+          "minimum": 0,
+          "x-method": "query"
+        }
+      },
+      "pagesize": {
+        "name": "pageSize",
+        "in": "query",
+        "description": "Specifies the number of items for each page of the returned search results.\n\nA page is considered each set of the `pageSize` values.\n\nThe page count is zero-based.\nThe maximum for `pageIndex`, or the page number, is the `pageSize` divided by the `total` count rounded down.\nFor example, the `pageSize` is 50 and the `total` is 130.\nThat means there are three pages, but the `pageIndex` value is in the inclusive range from zero to two.\n\nFor page numbering information, see `pageIndex`.\n\nExample: 50\n",
+        "schema": {
+          "type": "integer",
+          "format": "int32",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 100,
+          "x-method": "query"
+        }
+      }
+    },
+    "responses": {
+      "400": {
+        "description": "Bad Request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "errors": {
+                "LineItems[0].Quantity": [
+                  "'Quantity' must be greater than '0'."
+                ],
+                "LineItems[0].UnitTypeId": [
+                  "'Unit Type Id' must be greater than '0'."
+                ]
+              },
+              "details": "One or more validation errors occurred.",
+              "statusCode": 400,
+              "source": "PaymentIntegrations",
+              "exceptionType": "ValidationException",
+              "correlationId": "03163a31-a8dc-4b72-adfe-8f8bd4d723ef",
+              "entityId": null,
+              "errorCode": "V0000",
+              "title": "Validation failed",
+              "cause": "One or more fields failed validation rules.",
+              "resolution": "Review the errors and correct the invalid fields.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "401": {
+        "description": "Unauthorized",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "errors": {
+                "BearerTokenError": [
+                  "Unauthorized"
+                ]
+              },
+              "details": "The caller is Unauthorized.",
+              "statusCode": 401,
+              "source": "<Service>",
+              "exceptionType": "UnauthorizedException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "V0000",
+              "title": "Validation failed",
+              "cause": "One or more fields failed validation rules.",
+              "resolution": "Check or regenerate the API token.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "403": {
+        "description": "Forbidden",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationExceptionExample"
+            },
+            "example": {
+              "details": "You do not have permission to access this resource.",
+              "statusCode": 403,
+              "source": "<Service>",
+              "exceptionType": "ForbiddenException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "F0000",
+              "title": "Access forbidden",
+              "cause": "You do not have permission to access this resource.",
+              "resolution": "Verify your credentials and permissions or contact your administrator.\"",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "404": {
+        "description": "Not Found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "details": "Entity with ID b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.",
+              "statusCode": 404,
+              "source": "<Service>",
+              "exceptionType": "NotFoundException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": "b31fbe9f-eebb-45ce-9cae-92265389f47f",
+              "errorCode": "N0000",
+              "title": "Resource not found",
+              "cause": "The requested resource does not exist or has been deleted.",
+              "resolution": "Verify the resource ID is correct or retrieve a list of available resources.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "409": {
+        "description": "Conflict",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "details": "The request conflicts with the current state of the resource.",
+              "statusCode": 409,
+              "source": "<Service>",
+              "exceptionType": "ConflictException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "C0000",
+              "title": "Resource conflict",
+              "cause": "The request conflicts with the current state of the resource.",
+              "resolution": "Refresh the resource state and retry the operation, or use a different idempotency key.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "422": {
+        "description": "Unprocessable Content",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "details": "Reusing the same idempotency-key with a different request body is not allowed.",
+              "statusCode": 422,
+              "source": "<Service>",
+              "exceptionType": "IdempotencyKeyConflictException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "I0000",
+              "title": "Idempotency key conflict",
+              "cause": "The idempotency-key was reused with a request body that does not match the original request.",
+              "resolution": "Generate a new idempotency-key for each distinct operation, or resend the exact original request body.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "429": {
+        "description": "Too Many Requests",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "details": "Too many requests sent in a short period.",
+              "statusCode": 429,
+              "source": "<Service>",
+              "exceptionType": "RateLimitExceededException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "R0000",
+              "title": "Rate limit exceeded",
+              "cause": "Too many requests sent in a short period.",
+              "resolution": "Wait before retrying the request. Check the Retry-After header for more information.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      },
+      "500": {
+        "description": "Internal Server Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/CommonExceptionExample"
+            },
+            "example": {
+              "details": "An unexpected error occurred while processing the request.",
+              "statusCode": 500,
+              "source": "<Service>",
+              "exceptionType": "IntegrationException",
+              "correlationId": "aa6cfcd0-0295-4a4c-b074-8c901f114fee",
+              "entityId": null,
+              "errorCode": "I0000",
+              "title": "Internal server error",
+              "cause": "An unexpected error occurred while processing the request",
+              "resolution": "Please contact support with the correlation ID if the issue persists.",
+              "documentationUrl": "https://developer.flute.com/"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "AchCustomerType": {
+        "enum": [
+          "Individuals",
+          "Businesses",
+          "Both"
+        ],
+        "type": "string",
+        "description": "Specifies who the merchant collects ACH payments from.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Both | Both individuals and businesses. |\n| Businesses | Businesses. |\n| Individuals | Individuals. |\n\nExample: Individuals\n",
+        "example": "Individuals"
+      },
+      "AchPaymentAuthorizationType": {
+        "enum": [
+          "SignedContractOrAgreement",
+          "OnlineOrMobileApp",
+          "Both"
+        ],
+        "type": "string",
+        "description": "Specifies how the merchant obtains authorization for ACH payments.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Both | Both signed agreements and online authorization. |\n| OnlineOrMobileApp | Online or in a mobile app. |\n| SignedContractOrAgreement | A signed contract or agreement. |\n\nExample: OnlineOrMobileApp\n",
+        "example": "OnlineOrMobileApp"
+      },
+      "AchProcessor": {
+        "enum": [
+          "Straddle"
+        ],
+        "type": "string",
+        "description": "Specifies the ACH processor to enroll the merchant with.\n\nOmit this value if the merchant does not need ACH processing.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Straddle | The Straddle ACH processor. |\n\nExample: Straddle\n",
+        "example": "Straddle"
+      },
+      "ApplicationAchProcessorDataDto": {
+        "type": "object",
+        "properties": {
+          "monthlyVolumeAch": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected monthly ACH collection volume.\n\nThe value is in USD.\n\nExample: 15000 (for $15,000)\n",
+            "example": 15000
+          },
+          "monthlyVolumeAchPayouts": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected monthly ACH payout volume.\n\nThe value is in USD.\n\nExample: 5000 (for $5,000)\n",
+            "example": 5000
+          },
+          "highTicketAch": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected highest single ACH collection.\n\nThe value is in USD.\n\nExample: 2500 (for $2,500)\n",
+            "example": 2500
+          },
+          "highTicketAchPayouts": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected highest single ACH payout.\n\nThe value is in USD.\n\nExample: 1000 (for $1,000)\n",
+            "example": 1000
+          },
+          "ticketCountAch": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "request",
+            "description": "Specifies the expected monthly number of ACH collections.\n\nExample: 150\n",
+            "example": 150
+          },
+          "ticketCountAchPayouts": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "request",
+            "description": "Specifies the expected monthly number of ACH payouts.\n\nExample: 20\n",
+            "example": 20
+          },
+          "customerType": {
+            "$ref": "#/components/schemas/AchCustomerType"
+          },
+          "paymentAuthorizationType": {
+            "$ref": "#/components/schemas/AchPaymentAuthorizationType"
+          },
+          "statementDescriptor": {
+            "type": "string",
+            "maxLength": 10,
+            "x-method": "request",
+            "description": "Specifies the ACH statement descriptor.\n\nExample: MARCUSSHOP\n",
+            "example": "MARCUSSHOP"
+          },
+          "useOfPaymentServiceDescription": {
+            "type": "string",
+            "maxLength": 1000,
+            "x-method": "request",
+            "description": "Specifies what the merchant uses ACH payments for.\n\nExample: Monthly membership dues collected from customers.\n",
+            "example": "Monthly membership dues collected from customers."
+          },
+          "billingRouting": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 9,
+            "x-method": "request",
+            "description": "Specifies the routing number of the account ACH fees are billed to.\n\nThe value must be nine digits.\n\nExample: 123456789\n",
+            "example": "123456789"
+          },
+          "billingBank": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the name of the bank holding the billing account.\n\nExample: Texas Bank and Trust\n",
+            "example": "Texas Bank and Trust"
+          },
+          "billingAccount": {
+            "type": "string",
+            "maxLength": 17,
+            "x-method": "request",
+            "description": "Specifies the billing account number.\n\nThe value can be up to 17 digits.\n\nExample: 752111\n",
+            "example": "752111"
+          },
+          "billingAccountName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the name on the billing account.\n\nExample: Marcus's Pickup Shop LLC\n",
+            "example": "Marcus's Pickup Shop LLC"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationAddressDto": {
+        "type": "object",
+        "properties": {
+          "addressLine1": {
+            "type": "string",
+            "maxLength": 50,
+            "x-method": "request",
+            "description": "Specifies the street address of the address.\n\nExample: 412 Harbor Ave\n",
+            "example": "412 Harbor Ave"
+          },
+          "addressLine2": {
+            "type": "string",
+            "maxLength": 50,
+            "x-method": "request",
+            "description": "Specifies the suite, unit or floor of the address.\n\nExample: Suite 3\n",
+            "example": "Suite 3"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the city of the address.\n\nExample: Portland\n",
+            "example": "Portland"
+          },
+          "regionCode": {
+            "type": "string",
+            "maxLength": 2,
+            "x-method": "request",
+            "description": "Specifies the two-letter state code of the address.\n\nExample: OR\n",
+            "example": "OR"
+          },
+          "postalCode": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the postal code of the address.\n\nExample: 97201\n",
+            "example": "97201"
+          },
+          "countryCode": {
+            "type": "string",
+            "maxLength": 2,
+            "x-method": "request",
+            "description": "Specifies the two-letter country code of the address.\n\nExample: US\n",
+            "example": "US"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationAuthorizedSignerDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the first name of the authorized signer.\n\nExample: Marcus\n",
+            "example": "Marcus"
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the last name of the authorized signer.\n\nExample: Alvarez\n",
+            "example": "Alvarez"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the job title of the authorized signer.\n\nExample: Owner\n",
+            "example": "Owner"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the phone number of the authorized signer.\n\nThe value is in the E.164 format.\n\nExample: +15550148000\n",
+            "example": "+15550148000"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "x-method": "request",
+            "description": "Specifies the email address of the authorized signer.\n\nExample: marcus@example.com\n",
+            "example": "marcus@example.com"
+          },
+          "ssn": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 9,
+            "x-method": "request",
+            "description": "Specifies the Social Security number of the authorized signer.\n\nThe value must be exactly nine digits.\n\nExample: 123456789\n",
+            "example": "123456789"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "x-method": "request",
+            "description": "Specifies the date of birth of the authorized signer.\n\nExample: 1990-01-02\n",
+            "example": "1990-01-02"
+          },
+          "address": {
+            "$ref": "#/components/schemas/ApplicationAddressDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationBankInfoDto": {
+        "type": "object",
+        "properties": {
+          "routing": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 9,
+            "x-method": "request",
+            "description": "Specifies the routing number of the settlement bank account.\n\nThe value must be nine digits.\n\nExample: 123456789\n",
+            "example": "123456789"
+          },
+          "bank": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the name of the bank holding the settlement account.\n\nExample: Texas Bank and Trust\n",
+            "example": "Texas Bank and Trust"
+          },
+          "account": {
+            "type": "string",
+            "maxLength": 17,
+            "x-method": "request",
+            "description": "Specifies the settlement bank account number.\n\nThe value can be up to 17 digits.\n\nExample: 752111\n",
+            "example": "752111"
+          },
+          "accountName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the name on the settlement bank account.\n\nExample: Marcus's Pickup Shop LLC\n",
+            "example": "Marcus's Pickup Shop LLC"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationBusinessInformationDto": {
+        "required": [
+          "dbaName"
+        ],
+        "type": "object",
+        "properties": {
+          "dbaName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "x-method": "request",
+            "description": "Specifies the doing-business-as name of the business.\n\nExample: Marcus's Pickup Shop\n",
+            "example": "Marcus's Pickup Shop"
+          },
+          "legalName": {
+            "type": "string",
+            "maxLength": 100,
+            "x-method": "request",
+            "description": "Specifies the legal name of the business.\n\nExample: Marcus's Pickup Shop LLC\n",
+            "example": "Marcus's Pickup Shop LLC"
+          },
+          "mccCodeAliasId": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "request",
+            "description": "Specifies the merchant category code (MCC) alias identifier.\n\nThe relationship manager provides the list of values.\n\nExample: 5e1c2a9b-7d3f-4b8e-a6c1-9f0d2e3b4a57\n",
+            "example": "5e1c2a9b-7d3f-4b8e-a6c1-9f0d2e3b4a57"
+          },
+          "detailedExplanationWhatDoYouSell": {
+            "type": "string",
+            "maxLength": 200,
+            "x-method": "request",
+            "description": "Specifies what the business sells.\n\nExample: Package pickup counter and shipping supplies\n",
+            "example": "Package pickup counter and shipping supplies"
+          },
+          "merchantType": {
+            "$ref": "#/components/schemas/ApplicationMerchantType"
+          },
+          "typeOfBusiness": {
+            "$ref": "#/components/schemas/ApplicationBusinessType"
+          },
+          "businessEstablishedDate": {
+            "type": "string",
+            "format": "date",
+            "x-method": "request",
+            "description": "Specifies the date the business was established.\n\nExample: 2019-04-01\n",
+            "example": "2019-04-01"
+          },
+          "taxId": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 9,
+            "x-method": "request",
+            "description": "Specifies the employer identification number (EIN) of the business.\n\nThe value must be exactly nine digits.\n\nExample: 201234567\n",
+            "example": "201234567"
+          },
+          "website": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the business website.\n\nExample: https://example.com\n",
+            "example": "https://example.com"
+          },
+          "businessPhone": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the business phone number.\n\nThe value is in the E.164 format.\n\nExample: +15550148000\n",
+            "example": "+15550148000"
+          },
+          "customerServicePhone": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the customer service phone number.\n\nThe value is in the E.164 format.\n\nExample: +15550148001\n",
+            "example": "+15550148001"
+          },
+          "businessEmail": {
+            "type": "string",
+            "format": "email",
+            "x-method": "request",
+            "description": "Specifies the business email address.\n\nExample: hello@marcuspickup.example\n",
+            "example": "hello@marcuspickup.example"
+          },
+          "isMerchantOptsOutReceivingFutureCommercialFromAmex": {
+            "type": "boolean",
+            "x-method": "request",
+            "description": "Specifies the merchant opts out of future commercial communication from American Express.\n\nIf `true`, the merchant opts out.<br>\nIf `false`, the merchant does not opt out.\n\nExample: false\n",
+            "example": false
+          },
+          "documentationMailingAddress": {
+            "$ref": "#/components/schemas/DocumentationMailingAddressType"
+          },
+          "swiped": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "x-method": "request",
+            "description": "Specifies the percentage of card-present swiped volume.\n\nThe `swiped`, `keyed` and `eCommerce` values must total 100 before the merchant submits the application.\n\nExample: 20 (for 20%)\n",
+            "example": 20
+          },
+          "keyed": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "x-method": "request",
+            "description": "Specifies the percentage of keyed volume.\n\nExample: 20 (for 20%)\n",
+            "example": 20
+          },
+          "eCommerce": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "x-method": "request",
+            "description": "Specifies the percentage of e-commerce volume.\n\nExample: 60 (for 60%)\n",
+            "example": 60
+          },
+          "minDaysToDelivery": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "request",
+            "description": "Specifies the fewest days between a sale and delivery of the goods.\n\nExample: 0\n",
+            "example": 0
+          },
+          "avgDaysToDelivery": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "request",
+            "description": "Specifies the typical days between a sale and delivery of the goods.\n\nExample: 2\n",
+            "example": 2
+          },
+          "maxDaysToDelivery": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "request",
+            "description": "Specifies the most days between a sale and delivery of the goods.\n\nExample: 7\n",
+            "example": 7
+          },
+          "desiredLimits": {
+            "$ref": "#/components/schemas/ApplicationDesiredLimitsDto"
+          },
+          "sellingOutsideOfUs": {
+            "type": "boolean",
+            "x-method": "request",
+            "description": "Specifies the business sells outside the United States.\n\nIf `true`, the business sells outside the United States.<br>\nIf `false`, the business sells only inside the United States.\n\nExample: false\n",
+            "example": false
+          },
+          "siteInspectionType": {
+            "$ref": "#/components/schemas/SiteInspectionType"
+          },
+          "bankInfo": {
+            "$ref": "#/components/schemas/ApplicationBankInfoDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationBusinessType": {
+        "enum": [
+          "SoleProprietor",
+          "LimitedLiability",
+          "PrivateCorporation",
+          "Partnership",
+          "TrustEstate",
+          "TaxExempt",
+          "Other",
+          "PublicCorporation",
+          "Government"
+        ],
+        "type": "string",
+        "description": "Specifies the legal form of the business.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Government | A government entity. |\n| LimitedLiability | A limited liability company. |\n| Other | Another legal form. |\n| Partnership | A partnership. |\n| PrivateCorporation | A privately held corporation. |\n| PublicCorporation | A publicly traded corporation. |\n| SoleProprietor | A sole proprietorship. |\n| TaxExempt | A tax-exempt organization. |\n| TrustEstate | A trust or estate. |\n\nExample: LimitedLiability\n",
+        "example": "LimitedLiability"
+      },
+      "ApplicationDeliveryMethod": {
+        "enum": [
+          "Email",
+          "PartnerDirect",
+          "Iframe"
+        ],
+        "type": "string",
+        "description": "Specifies how the application link reaches the merchant.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Email | Flute emails the merchant an invitation with the link.<br><br>The `applicationUrl` value is also returned. |\n| Iframe | Nothing is sent.<br><br>The partner embeds `applicationUrl` in an iframe on its own page.<br>The merchant completes and signs the application there without creating a Flute account. |\n| PartnerDirect | Nothing is sent.<br><br>The partner delivers `applicationUrl` to the merchant. |\n\nExample: Email\n",
+        "example": "Email"
+      },
+      "ApplicationDeliveryMethodResponse": {
+        "enum": [
+          "Email",
+          "PartnerDirect",
+          "Iframe"
+        ],
+        "type": "string",
+        "description": "Indicates how the application link reaches the merchant, as requested.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Email | Flute emails the merchant an invitation with the link.<br><br>The `applicationUrl` value is also returned. |\n| Iframe | Nothing is sent.<br><br>The partner embeds `applicationUrl` in an iframe on its own page.<br>The merchant completes and signs the application there without creating a Flute account. |\n| PartnerDirect | Nothing is sent.<br><br>The partner delivers `applicationUrl` to the merchant. |\n\nExample: PartnerDirect\n",
+        "example": "PartnerDirect"
+      },
+      "ApplicationDesiredLimitsDto": {
+        "type": "object",
+        "properties": {
+          "monthlyVMcD": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected monthly Visa, Mastercard and Discover volume.\n\nThe value is in USD.\n\nExample: 20000 (for $20,000)\n",
+            "example": 20000
+          },
+          "avgTicketVMcD": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected average Visa, Mastercard and Discover ticket.\n\nThe value is in USD.\n\nExample: 100 (for $100)\n",
+            "example": 100
+          },
+          "highTicketVMcD": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected highest Visa, Mastercard and Discover ticket.\n\nThe value is in USD.\n\nExample: 5000 (for $5,000)\n",
+            "example": 5000
+          },
+          "monthlyAmex": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected monthly American Express volume.\n\nThe value is in USD.\n\nExample: 20000 (for $20,000)\n",
+            "example": 20000
+          },
+          "avgTicketAmex": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected average American Express ticket.\n\nThe value is in USD.\n\nExample: 100 (for $100)\n",
+            "example": 100
+          },
+          "highTicketAmex": {
+            "type": "number",
+            "format": "double",
+            "x-method": "request",
+            "description": "Specifies the expected highest American Express ticket.\n\nThe value is in USD.\n\nExample: 5000 (for $5,000)\n",
+            "example": 5000
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the application identifier.\n\nExample: 8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d\n",
+            "example": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d"
+          },
+          "applicationNumber": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the sequential application number.\n\nThis number is a human-readable reference.\n\nExample: 4711\n",
+            "example": 4711
+          },
+          "businessName": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the doing-business-as name of the merchant.\n\nExample: Corner Coffee\n",
+            "example": "Corner Coffee"
+          },
+          "mid": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the merchant identifier (MID) assigned by the processor.\n\nThis value is `null` until the application is boarded.\n\nExample: 932129304958123\n",
+            "example": "932129304958123"
+          },
+          "merchantId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the merchant identifier for the payment APIs.\n\nThis value is `null` until the application is boarded.\n\nExample: 7c9e6679-7425-40de-944b-e07fc1f90ae7\n",
+            "example": "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+          },
+          "processor": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the name of the payment processor the application is boarding with.\n\nExample: Processor Name\n",
+            "example": "Processor Name"
+          },
+          "sponsor": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the name of the sponsor bank the application is boarding under.\n\nExample: Sponsor Bank Name\n",
+            "example": "Sponsor Bank Name"
+          },
+          "partner": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the name of the partner the application belongs to.\n\nExample: Acme Partners\n",
+            "example": "Acme Partners"
+          },
+          "partnerUser": {
+            "type": "object",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the partner user the application is assigned to.\n",
+            "properties": {
+              "firstName": {
+                "type": "string",
+                "x-method": "response",
+                "description": "Indicates the first name of the partner user.\n\nExample: Ada\n",
+                "example": "Ada"
+              },
+              "lastName": {
+                "type": "string",
+                "x-method": "response",
+                "description": "Indicates the last name of the partner user.\n\nExample: Lovelace\n",
+                "example": "Lovelace"
+              }
+            },
+            "additionalProperties": false
+          },
+          "applicationStatus": {
+            "$ref": "#/components/schemas/ApplicationStatus"
+          },
+          "applicationStatusStartedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the date-time (in an ISO 8601 UTC date-time format) the current status started on.\n\nExample: 2026-06-16T09:00:00.000Z\n",
+            "example": "2026-06-16T09:00:00.000Z"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the date-time (in an ISO 8601 UTC date-time format) the application was created on.\n\nExample: 2026-06-15T10:00:00.000Z\n",
+            "example": "2026-06-15T10:00:00.000Z"
+          },
+          "invitedBy": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the name of the partner user who sent the invitation.\n\nThis value is `null` if the application did not come from an invitation.\n\nExample: Jane Doe\n",
+            "example": "Jane Doe"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the date-time (in an ISO 8601 UTC date-time format) the invitation was most recently sent to the merchant.\n\nExample: 2026-06-15T10:05:00.000Z\n",
+            "example": "2026-06-15T10:05:00.000Z"
+          },
+          "metadata": {
+            "type": "object",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the key-value pairs attached to the application, as stored when it was created.\n\nThis value is `null` when none were sent.\n\nExample: {\"locationId\": \"loc_00441\"}\n",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "locationId": "loc_00441"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationLocationAddressDto": {
+        "type": "object",
+        "properties": {
+          "addressLine1": {
+            "type": "string",
+            "maxLength": 50,
+            "x-method": "request",
+            "description": "Specifies the street address of the business location.\n\nExample: 412 Harbor Ave\n",
+            "example": "412 Harbor Ave"
+          },
+          "addressLine2": {
+            "type": "string",
+            "maxLength": 50,
+            "x-method": "request",
+            "description": "Specifies the suite, unit or floor of the business location.\n\nExample: Suite 3\n",
+            "example": "Suite 3"
+          },
+          "city": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the city of the business location.\n\nExample: Portland\n",
+            "example": "Portland"
+          },
+          "regionCode": {
+            "type": "string",
+            "maxLength": 2,
+            "x-method": "request",
+            "description": "Specifies the two-letter state code of the business location.\n\nExample: OR\n",
+            "example": "OR"
+          },
+          "postalCode": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the postal code of the business location.\n\nExample: 97201\n",
+            "example": "97201"
+          },
+          "countryCode": {
+            "type": "string",
+            "maxLength": 2,
+            "x-method": "request",
+            "description": "Specifies the two-letter country code of the business location.\n\nExample: US\n",
+            "example": "US"
+          },
+          "typeOfLocation": {
+            "$ref": "#/components/schemas/ApplicationLocationType"
+          },
+          "locationIfOther": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies a description of the premises.\n\nUse this value when `typeOfLocation` is `Other`.\n\nExample: Kiosk inside a shopping mall\n",
+            "example": "Kiosk inside a shopping mall"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationLocationType": {
+        "enum": [
+          "Home",
+          "Apartment",
+          "StoreFront",
+          "Other",
+          "Office"
+        ],
+        "type": "string",
+        "description": "Specifies the kind of premises the business operates from.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Apartment | An apartment. |\n| Home | A private home. |\n| Office | An office. |\n| Other | Another kind of premises.<br><br>Describe it in `locationIfOther`. |\n| StoreFront | A storefront. |\n\nExample: StoreFront\n",
+        "example": "StoreFront"
+      },
+      "ApplicationMerchantType": {
+        "enum": [
+          "New",
+          "AdditionalLocation"
+        ],
+        "type": "string",
+        "description": "Specifies whether the application is for a new merchant or another location of an existing one.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| AdditionalLocation | An additional location of a merchant that already processes with Flute. |\n| New | A new merchant. |\n\nExample: New\n",
+        "example": "New"
+      },
+      "ApplicationOwnerDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the first name of the owner.\n\nExample: Marcus\n",
+            "example": "Marcus"
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the last name of the owner.\n\nExample: Alvarez\n",
+            "example": "Alvarez"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the job title of the owner.\n\nExample: Owner\n",
+            "example": "Owner"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the phone number of the owner.\n\nThe value is in the E.164 format.\n\nExample: +15550148000\n",
+            "example": "+15550148000"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "x-method": "request",
+            "description": "Specifies the email address of the owner.\n\nExample: marcus@example.com\n",
+            "example": "marcus@example.com"
+          },
+          "ssn": {
+            "type": "string",
+            "minLength": 9,
+            "maxLength": 9,
+            "x-method": "request",
+            "description": "Specifies the Social Security number of the owner.\n\nThe value must be exactly nine digits.\n\nExample: 123456789\n",
+            "example": "123456789"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date",
+            "x-method": "request",
+            "description": "Specifies the date of birth of the owner.\n\nExample: 1990-01-02\n",
+            "example": "1990-01-02"
+          },
+          "address": {
+            "$ref": "#/components/schemas/ApplicationAddressDto"
+          },
+          "ownership": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 100,
+            "x-method": "request",
+            "description": "Specifies the percentage of the business the owner owns.\n\nThe value must be from 0 to 100.\n\nExample: 100 (for 100%)\n",
+            "example": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationPrimaryContactDto": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the first name of the primary contact.\n\nExample: Marcus\n",
+            "example": "Marcus"
+          },
+          "lastName": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the last name of the primary contact.\n\nExample: Alvarez\n",
+            "example": "Alvarez"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 30,
+            "x-method": "request",
+            "description": "Specifies the job title of the primary contact.\n\nExample: Owner\n",
+            "example": "Owner"
+          },
+          "phoneNumber": {
+            "type": "string",
+            "x-method": "request",
+            "description": "Specifies the phone number of the primary contact.\n\nThe value is in the E.164 format.\n\nExample: +15550148000\n",
+            "example": "+15550148000"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "x-method": "request",
+            "description": "Specifies the email address of the primary contact.\n\nExample: marcus@example.com\n",
+            "example": "marcus@example.com"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ApplicationStatus": {
+        "enum": [
+          "InProgress",
+          "InReview",
+          "InformationNeeded",
+          "Rejected",
+          "AutoDeclined",
+          "Active",
+          "Cancelled"
+        ],
+        "type": "string",
+        "description": "Indicates where the merchant application stands in onboarding.\n\nThe application lifecycle webhooks report the individual events that move an application between these statuses.\n\nValid values are:\n\n| Value             | Meaning |\n|-------------------|---------|\n| Active            | Approved.<br><br>The merchant can process payments. |\n| AutoDeclined      | Declined automatically.<br><br>The merchant did not answer an information request in time. |\n| Cancelled         | Withdrawn or removed before completion. |\n| InformationNeeded | Waiting on the merchant.<br><br>Additional information or documents are required before the review continues. |\n| InProgress        | Started but not submitted.<br><br>The merchant, or a partner or agent on the merchant's behalf, has not yet submitted or signed the application. |\n| InReview          | Submitted and under review.<br><br>No additional information is currently required from the merchant. |\n| Rejected          | Declined.<br><br>The application will not move forward. |\n\nExample: InReview\n",
+        "example": "InReview"
+      },
+      "CommonExceptionExample": {
+        "type": "object",
+        "properties": {
+          "details": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates details about the error.\n\nExample: Unauthorized\n",
+            "example": "Unauthorized"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Specifies the HTTP response status code.\n\nThis is the HTTP status code returned by the attempted delivery.\n\nThe following is a list of HTTP response status codes that include but are not limited to:\n\n| HTTP Response | Meaning            |\n|:-------------:|--------------------|\n| 200           | Delivery succeeded |\n| 400           | Bad request        |\n| 401           | Unauthorized       |\n| 404           | Endpoint not found |\n| 429           | Rate limited       |\n\nExample: 401\n",
+            "example": 401
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the source of the error.\n\nExample: &lt;Service&gt;\n",
+            "example": "<Service>"
+          },
+          "exceptionType": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the error's exception type.\n\nExample: FluentValidation.ValidationException\n",
+            "example": "FluentValidation.ValidationException"
+          },
+          "correlationId": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the correlation identifier.\n\nThis is a unique identifier, a trace identifier, Flute attaches to a request/response pair so a single transaction can be traced end-to-end across systems and logs. \n\nIts intent is to support troubleshooting.\nWe recommend including this value when contacting support.\n\nExample: aa6cfcd0-0295-4a4c-b074-8c901f114fef\n",
+            "example": "aa6cfcd0-0295-4a4c-b074-8c901f114fef"
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the entity identifier.\n\nThis is a field on Flute's standard error response object, alongside values such as `correlationId`, `errorCode`, or `statusCode`.\nIt's the identifier of the specific resource the failed request was about.\n\nError messages may specify \"Entity with ID b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.\"\n\nWhen a 404 (or similar entity-specific error, like a conflict) comes back, \ncheck `entityId` to get the exact identifier of the record that couldn't be found or matched. \nThis is useful for confirming which resource reference was wrong, especially if the request touched multiple identifiers at once.\n\nExample: null\n"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the error code.\n\nExample:<br>\nnull\n"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates a short, human-readable summary of the error category.\n\nExample: Resource not found\n",
+            "example": "Resource not found"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the reason the error occurred.\n\nExample: The requested resource does not exist or has been deleted.\n",
+            "example": "The requested resource does not exist or has been deleted."
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the recommended action for resolving the error.\n\nExample: Verify the resource ID is correct or retrieve a list of available resources.\n",
+            "example": "Verify the resource ID is correct or retrieve a list of available resources."
+          },
+          "documentationUrl": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "https://developer.flute.com/"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateApplicationRequestDto": {
+        "required": [
+          "deliveryMethod",
+          "email",
+          "partnerUserId",
+          "processorId",
+          "scheduleAId",
+          "splitProfileId",
+          "businessInformation"
+        ],
+        "type": "object",
+        "properties": {
+          "deliveryMethod": {
+            "$ref": "#/components/schemas/ApplicationDeliveryMethod"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "x-method": "request",
+            "description": "Specifies the email address of the merchant contact who owns the invitation.\n\nWith `Email` delivery, the invitation is sent to this address.\nAn address that already belongs to a partner or administrator account is rejected.\n\nExample: marcus@example.com\n",
+            "example": "marcus@example.com"
+          },
+          "partnerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "request",
+            "description": "Specifies the partner user the application is attributed to.\n\nThat user's Schedule A, Split Profile and residuals apply to the application.\nThe value must be a partner user identifier.\n\nTo find partner user identifiers, see <a href=\"/api-reference/v2/users/flute-v2-get-users\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users</a> with `userType=Partner`.\n\nExample: 3f2504e0-4f89-11d3-9a0c-0305e82c3301\n",
+            "example": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+          },
+          "processorId": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "x-method": "request",
+            "description": "Specifies the payment processor to board the merchant with.\n\nThe relationship manager provides the identifier.\nThe value must be greater than zero.\n\nExample: 1\n",
+            "example": 1
+          },
+          "scheduleAId": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "request",
+            "description": "Specifies the Schedule A (pricing schedule) assigned to the application.\n\nThe value must be one of the partner user's Schedule A identifiers.\n\nTo list them, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-schedule-as\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/schedule-as</a>.\n\nExample: b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f\n",
+            "example": "b7e2f7a0-4c1a-4e7d-9b2f-1a2b3c4d5e6f"
+          },
+          "splitProfileId": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "request",
+            "description": "Specifies the residual Split Profile assigned to the application.\n\nThe value must be one of the partner user's Split Profile identifiers.\n\nTo list them, see <a href=\"/api-reference/v2/users/flute-v2-get-users-userid-split-profiles\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/users/{{userId}}/split-profiles</a>.\n\nExample: c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70\n",
+            "example": "c8f3a8b1-5d2b-4f8e-8c3a-2b3c4d5e6f70"
+          },
+          "pricingTemplateIds": {
+            "type": "array",
+            "x-method": "request",
+            "description": "Specifies the pricing templates offered to the merchant.\n\nWith one identifier, the merchant sees no pricing choice.\nWith several identifiers, the merchant chooses one of them.\nIf omitted, the account's default pricing templates are offered.\nThe list must not contain an empty identifier.\n\nTo list pricing templates, see <a href=\"/api-reference/v2/pricing-templates/flute-v2-get-pricing-templates\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/pricing-templates</a>.\n\nExample: [\"d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081\"]\n",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "example": [
+              "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081"
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "nullable": true,
+            "x-method": "request",
+            "description": "Specifies arbitrary key-value pairs to attach to the application.\n\nThese pairs are stored as sent.\nThey are returned on the response and by <a href=\"/api-reference/v2/applications/flute-v2-get-applications\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/applications</a>.\nA key with a `null` value is not stored.\n\nThe limits are 50 keys, 100 characters per key, 500 characters per value, and 8 KB in total.\n\nExample: {\"locationId\": \"loc_00441\"}\n",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": {
+              "locationId": "loc_00441"
+            }
+          },
+          "businessInformation": {
+            "$ref": "#/components/schemas/ApplicationBusinessInformationDto"
+          },
+          "locationAddress": {
+            "$ref": "#/components/schemas/ApplicationLocationAddressDto"
+          },
+          "isLegalAddressTheSame": {
+            "type": "boolean",
+            "x-method": "request",
+            "description": "Specifies the legal address is the location address.\n\nIf `true`, the legal address is the location address.<br>\nIf `false`, the legal address is sent in `legalAddress`.\n\nExample: true\n",
+            "example": true
+          },
+          "legalAddress": {
+            "$ref": "#/components/schemas/ApplicationAddressDto"
+          },
+          "owner1": {
+            "$ref": "#/components/schemas/ApplicationOwnerDto"
+          },
+          "owner2": {
+            "$ref": "#/components/schemas/ApplicationOwnerDto"
+          },
+          "owner3": {
+            "$ref": "#/components/schemas/ApplicationOwnerDto"
+          },
+          "owner4": {
+            "$ref": "#/components/schemas/ApplicationOwnerDto"
+          },
+          "authorizedSigner": {
+            "$ref": "#/components/schemas/ApplicationAuthorizedSignerDto"
+          },
+          "isPrimaryContactTheSame": {
+            "type": "boolean",
+            "x-method": "request",
+            "description": "Specifies the primary contact is the principal owner.\n\nIf `true`, the primary contact is `owner1`.<br>\nIf `false`, the primary contact is sent in `primaryContact`.\n\nExample: true\n",
+            "example": true
+          },
+          "primaryContact": {
+            "$ref": "#/components/schemas/ApplicationPrimaryContactDto"
+          },
+          "achProcessor": {
+            "$ref": "#/components/schemas/AchProcessor"
+          },
+          "achProcessorData": {
+            "$ref": "#/components/schemas/ApplicationAchProcessorDataDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateApplicationResponseDto": {
+        "type": "object",
+        "properties": {
+          "applicationId": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the application identifier.\n\nThis is the same identifier <a href=\"/api-reference/v2/applications/flute-v2-get-applications\" style=\"text-decoration: underline; font-weight: normal;\">GET /v2/applications</a> returns.\n\nExample: 8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d\n",
+            "example": "8e3b1c5a-2f4d-4a6b-9c7e-1d2f3a4b5c6d"
+          },
+          "applicationUrl": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the link the merchant opens to complete the application.\n\nThe link grants access to the application.\nTreat it like a password.\nDeliver it to the merchant only, and never log it.\n\nExample: https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com\n",
+            "example": "https://dashboard.flute.com/onboarding/register?invite_token=019c76de-cbd3-788d-8cb0-f829e90a0623&email=marcus%40example.com"
+          },
+          "metadata": {
+            "type": "object",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the key-value pairs attached to the application, as stored.\n\nThis value is `null` when the request sent none.\n\nExample: {\"locationId\": \"loc_00441\"}\n",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "locationId": "loc_00441"
+            }
+          },
+          "deliveryMethod": {
+            "$ref": "#/components/schemas/ApplicationDeliveryMethodResponse"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time",
+            "x-method": "response",
+            "description": "Indicates the date-time (in an ISO 8601 UTC date-time format) the application was created on.\n\nExample: 2026-09-29T14:02:11.000Z\n",
+            "example": "2026-09-29T14:02:11.000Z"
+          }
+        },
+        "additionalProperties": false
+      },
+      "DocumentationMailingAddressType": {
+        "enum": [
+          "LegalAddress",
+          "DbaAddress"
+        ],
+        "type": "string",
+        "description": "Specifies which of the merchant's addresses receives paper documentation.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| DbaAddress | The doing-business-as (location) address. |\n| LegalAddress | The legal address. |\n\nExample: LegalAddress\n",
+        "example": "LegalAddress"
+      },
+      "ListPricingTemplatesResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "x-method": "response",
+            "description": "Indicates an object list of the partner's pricing templates.\n\nAll templates are returned in one response.\nThe list is not paginated.\nThe list is empty if the partner has no pricing templates.\n",
+            "items": {
+              "$ref": "#/components/schemas/PricingTemplateDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ListScheduleAsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "x-method": "response",
+            "description": "Indicates an object list of the user's active Schedule A pricing schedules.\n\nAll Schedule A pricing schedules are returned in one response.\nThe list is not paginated.\nThe list is empty if the user has no active Schedule A pricing schedules.\n",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleADto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "ListSplitProfilesResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "x-method": "response",
+            "description": "Indicates an object list of the user's active residual Split Profiles.\n\nAll Split Profiles are returned in one response.\nThe list is not paginated.\nThe list is empty if the user has no active Split Profiles.\n",
+            "items": {
+              "$ref": "#/components/schemas/SplitProfileDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageOfListApplicationsResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates an object list of merchant applications.\n",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationDto"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/pageInfo"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PageOfListUsersResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates an object list of users.\n",
+            "items": {
+              "$ref": "#/components/schemas/UserDto"
+            }
+          },
+          "pageInfo": {
+            "$ref": "#/components/schemas/pageInfo"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PricingTemplateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the pricing template identifier.\n\nUse this value in `pricingTemplateIds` when creating a merchant application.\n\nExample: e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192\n",
+            "example": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192"
+          },
+          "name": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the name of the pricing template.\n\nExample: Flat Rate\n",
+            "example": "Flat Rate"
+          },
+          "displayName": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the descriptive name of the pricing template.\n\nThis name explains who pays the processing fees.\n\nExample: Flat Rate: fees paid by the merchant\n",
+            "example": "Flat Rate: fees paid by the merchant"
+          },
+          "isDefault": {
+            "type": "boolean",
+            "x-method": "response",
+            "description": "Indicates the pricing template is a default template.\n\nIf `true`, the template is offered when a merchant application is created without `pricingTemplateIds`.<br>\nIf `false`, the template is offered only when its identifier is included in `pricingTemplateIds`.\n\nExample: true\n",
+            "example": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ScheduleADto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the Schedule A identifier.\n\nUse this value when creating a merchant application for the user.\n\nExample: 8a1f3c2e-5b7d-4e9a-b1c3-d2e4f6a8b0c1\n",
+            "example": "8a1f3c2e-5b7d-4e9a-b1c3-d2e4f6a8b0c1"
+          },
+          "name": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the name of the Schedule A.\n\nExample: Processor Standard\n",
+            "example": "Processor Standard"
+          },
+          "processorId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the processor identifier the Schedule A is limited to.\n\nThe value is null if the Schedule A applies to any processor.\n\nExamples:<br>\n538<br>\nnull\n",
+            "example": 538
+          }
+        },
+        "additionalProperties": false
+      },
+      "SiteInspectionType": {
+        "enum": [
+          "Aurora",
+          "Agent"
+        ],
+        "type": "string",
+        "description": "Specifies who performs the site inspection.\n\nValid values are:\n\n| Value | Meaning |\n|-------|---------|\n| Agent | The partner performs the site inspection. |\n| Aurora | Flute performs the site inspection. |\n\nExample: Agent\n",
+        "example": "Agent"
+      },
+      "SplitProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the Split Profile identifier.\n\nUse this value when creating a merchant application for the user.\n\nExample: c3d5e7f9-1a2b-4c3d-9e4f-a5b6c7d8e9f0\n",
+            "example": "c3d5e7f9-1a2b-4c3d-9e4f-a5b6c7d8e9f0"
+          },
+          "name": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the name of the Split Profile.\n\nExample: Default Split\n",
+            "example": "Default Split"
+          },
+          "isHighRisk": {
+            "type": "boolean",
+            "x-method": "response",
+            "description": "Indicates the Split Profile is for high-risk merchants.\n\nIf `true`, the Split Profile is for high-risk merchants.<br>\nIf `false`, the Split Profile is for standard merchants.\n\nExample: false\n",
+            "example": false
+          },
+          "isDefault": {
+            "type": "boolean",
+            "x-method": "response",
+            "description": "Indicates the Split Profile is the user's default.\n\nIf `true`, this is the default Split Profile.<br>\nIf `false`, this is not the default Split Profile.\n\nExample: true\n",
+            "example": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-method": "response",
+            "description": "Indicates the user identifier.\n\nFor a partner user, use this value as `userId` for the Schedule A and Split Profile endpoints.\n\nExample: 3f2504e0-4f89-11d3-9a0c-0305e82c3301\n",
+            "example": "3f2504e0-4f89-11d3-9a0c-0305e82c3301"
+          },
+          "email": {
+            "type": "string",
+            "x-method": "response",
+            "description": "Indicates the email address the user signs in with.\n\nExample: ada@partner.example\n",
+            "example": "ada@partner.example"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UserType": {
+        "enum": [
+          "Partner",
+          "Merchant",
+          "Applicant"
+        ],
+        "type": "string",
+        "description": "Specifies the type of account a user belongs to.\n\nValid values are:\n\n| Type      | Meaning |\n|-----------|---------|\n| Applicant | A merchant applicant invited by the partner.<br><br>The applicant is still completing the merchant application. |\n| Merchant  | A user of one of the partner's merchants, or of the merchant itself. |\n| Partner   | A user of the partner account.<br><br>Only partner users can create onboarding invitations. |\n\nExample: Partner\n",
+        "example": "Partner"
+      },
+      "ValidationExceptionExample": {
+        "type": "object",
+        "properties": {
+          "details": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates details about the error.\n\nExample: Validation failed: -- Email: 'Email' is not a valid email address. Severity: Error\n",
+            "example": "Validation failed: -- Email: 'Email' is not a valid email address. Severity: Error"
+          },
+          "statusCode": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Specifies the HTTP response status code.\n\nThis is the HTTP status code returned by the attempted delivery.\n\nThe following is a list of HTTP response status codes that include but are not limited to:\n\n| HTTP Status | Meaning |\n|:-----------:|---------|\n| 200 | Delivery succeeded |\n| 400 | Bad request |\n| 401 | Unauthorized |\n| 404 | Endpoint not found |\n| 429 | Rate limited |\n\nExample: 401\n",
+            "example": 401
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the source of the error.\n\nExample: &lt;Service&gt;\n",
+            "example": "<Service>"
+          },
+          "exceptionType": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the error's exception type.\n\nExample: FluentValidation.ValidationException\n",
+            "example": "FluentValidation.ValidationException"
+          },
+          "correlationId": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the correlation identifier.\n\nExample: aa6cfcd0-0295-4a4c-b074-8c901f114fef\n",
+            "example": "aa6cfcd0-0295-4a4c-b074-8c901f114fef"
+          },
+          "entityId": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the entity identifier.\n\nExample:<br>\nnull\n"
+          },
+          "errorCode": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "Indicates the error code.\n\nExample:<br>\nnull\n"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response"
+          },
+          "cause": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response"
+          },
+          "resolution": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response"
+          },
+          "documentationUrl": {
+            "type": "string",
+            "nullable": true,
+            "x-method": "response",
+            "description": "https://developer.flute.com/"
+          },
+          "errors": {
+            "type": "object",
+            "nullable": true,
+            "x-method": "response",
+            "additionalProperties": {
+              "type": "array",
+              "nullable": true,
+              "description": "Indicates the precise error.\n\nExample:\n",
+              "example": [
+                "Email"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "pageInfo": {
+        "type": "object",
+        "description": "Indicates an object describing the pagination status.\n\nIf additional pages to review are needed, repeat the exact same search but include a new pageIndex value.\nTypically, this will increment the current `pageIndex` by one.\nHowever, any valid value may be used.\nValue restrictions include:\n* A value less than zero is not permitted.<br>\n* Values equal to or greater than `totalPages` end successfully but will not return any items.\n",
+        "properties": {
+          "pageIndex": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "x-method": "response",
+            "description": "Indicates the page number from the search results.\n\nThe pageIndex value is zero-based.\nValid values range from zero to `totalPages` less one.<br>\nFor example, if `totalPages` = 10, then the valid range is zero to nine. \n\nExample: 0\n",
+            "example": 0
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0,
+            "maximum": 200,
+            "x-method": "response",
+            "description": "Indicates the number of items returned per page.\n\nExample: 20\n",
+            "example": 20
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "response",
+            "description": "Indicates the total number of items across all pages.\n\nExample: 1012\n",
+            "example": 1012
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "x-method": "response",
+            "description": "Indicates the total number of pages available.\n\nExample: 51\n",
+            "example": 51
+          },
+          "hasMore": {
+            "type": "boolean",
+            "description": "Indicates additional pages are available after the current one.\n\nIf `true`, additional pages are available after the current one.<br>\nIf `false`, additional pages are not available after the current one.\n\nExample: true\n",
+            "example": true
+          }
+        }
+      }
+    }
+  }
+}

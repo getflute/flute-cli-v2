@@ -1,7 +1,8 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 466
 expression: "render::list_table(r.resource, &[object_for(r)])"
 ---
-CONTACT                             
+LOCATION                            
 ------------------------------------
 8d638f27-1a16-4f1b-92fe-0ea16d4a6461

@@ -565,6 +565,7 @@ async fn dispatch(
         Command::ApiKeys { command } => groups::api_keys::dispatch(&ctx, command).await,
         Command::Applications { command } => groups::applications::dispatch(&ctx, command).await,
         Command::Customers { command } => groups::customers::dispatch(&ctx, command).await,
+        Command::Merchants { command } => groups::merchants::dispatch(&ctx, command).await,
         Command::PaymentLinks { command } => groups::payment_links::dispatch(&ctx, command).await,
         Command::PaymentMethods { command } => {
             groups::payment_methods::dispatch(&ctx, command).await

@@ -1,0 +1,8 @@
+---
+source: tests/snapshots.rs
+assertion_line: 466
+expression: "render::list_table(r.resource, &[object_for(r)])"
+---
+ID                                    COMPANY                       STATUS      MCC     KEYS 
+---------------------------------------------------------------------------------------------
+8db2ff47-b143-4adb-ab58-a11111111111  Peppared Street Cafe          Active      5734    1

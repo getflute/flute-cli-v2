@@ -480,7 +480,7 @@ async fn transaction_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-transactions-transactionId",
+        "flute-v2-get-transactions-transactionid",
         "default",
     )
     .await;
@@ -1173,7 +1173,7 @@ async fn transaction_capture_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "full",
     )
     .await;
@@ -1189,7 +1189,7 @@ async fn transaction_capture_partial_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "partial",
     )
     .await;
@@ -1212,7 +1212,7 @@ async fn transaction_reversal_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-reversal",
+        "flute-v2-post-transactions-transactionid-reversal",
         "full",
     )
     .await;
@@ -1229,7 +1229,7 @@ async fn transaction_reversal_partial_exchange_matches_the_contract() {
     mount_transaction_state(&server, "Card", "Settled").await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-reversal",
+        "flute-v2-post-transactions-transactionid-reversal",
         "partial",
     )
     .await;
@@ -1252,7 +1252,7 @@ async fn transaction_tip_adjust_amount_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-tip-adjustment",
+        "flute-v2-post-transactions-transactionid-tip-adjustment",
         "amount",
     )
     .await;
@@ -1275,7 +1275,7 @@ async fn transaction_tip_adjust_rate_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-tip-adjustment",
+        "flute-v2-post-transactions-transactionid-tip-adjustment",
         "rate",
     )
     .await;
@@ -1298,7 +1298,7 @@ async fn transaction_ach_hold_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-ach-hold",
+        "flute-v2-post-transactions-transactionid-ach-hold",
         "default",
     )
     .await;
@@ -1347,7 +1347,7 @@ async fn transaction_ach_release_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-ach-release",
+        "flute-v2-post-transactions-transactionid-ach-release",
         "default",
     )
     .await;
@@ -1363,7 +1363,7 @@ async fn transaction_share_receipt_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;
@@ -1427,7 +1427,7 @@ async fn a_full_capture_sends_an_empty_object_rather_than_no_body() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "full",
     )
     .await;
@@ -1523,7 +1523,7 @@ async fn share_receipt_confirms_from_the_request() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;
@@ -2142,7 +2142,7 @@ async fn the_confirmation_line_is_a_sentence() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;

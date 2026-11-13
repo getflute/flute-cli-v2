@@ -109,12 +109,13 @@ Every setting follows the same precedence: flag, then environment variable, then
 | `customers` | `create`, `get`, `list`, `update`, `delete`: customer records |
 | `payment-methods` | `list`, `get`, `add-card`, `add-ach`, `update`, `delete`, `set-default`: stored cards and bank accounts |
 | `payment-links` | `create`, `get`, `list`, `update`, `delete`, `share`: hosted payment links |
-| `payment-sessions` | `create`, `get`, `cancel`: hosted checkout sessions |
+| `payment-sessions` | `create`, `get`, `cancel`: checkout sessions, hosted or built with Flute Elements |
 | `terminals` | `list`, `status`: POS terminals |
 | `pos` | `create` and `reversal` (each with a `--wait` long poll), `get`, `list`, `cancel`, `print-receipt`: POS transactions |
 | `settlements` | `list`, `get`, `close`: settlement batches |
 | `settings` | `payment-config`, `contact-info`, `autofill`, `update-autofill`: account settings |
-| `api-keys` | `create`, `list`, `revoke`: API keys |
+| `merchants` | `list`: the merchants a partner manages |
+| `api-keys` | `create`, `list`, `revoke`: API keys for a partner's merchants |
 | `applications` | `create`, `list`: merchant applications; `create` takes the rest of an application from `--file` |
 | `pricing-templates` | `list`: pricing templates for applications |
 | `users` | `list`, `schedule-as`, `split-profiles`: users, and a partner user's Schedule As and Split Profiles |

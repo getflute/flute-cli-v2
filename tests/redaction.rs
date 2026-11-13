@@ -162,7 +162,7 @@ async fn a_created_client_secret_is_redacted_from_the_debug_trace() {
     const SECRET: &str = "1f80d6e1-9901-48b6-a862-6cfad1612e99";
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
-        .and(path("/v2/api-keys"))
+        .and(path("/v2/partner/api-keys"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
             "clientSecret": SECRET})))
@@ -468,8 +468,8 @@ async fn the_debug_trace_reports_the_query_string() {
         .clone();
     let stderr = String::from_utf8_lossy(&out.stderr).to_string();
 
-    assert!(stderr.contains("orderBy=createdOn"), "{stderr}");
-    assert!(stderr.contains("asc=false"), "{stderr}");
+    assert!(stderr.contains("sortBy=createdOn"), "{stderr}");
+    assert!(stderr.contains("sortOrder=desc"), "{stderr}");
     assert!(stderr.contains("fullName=Ada"), "{stderr}");
 }
 

@@ -1,11 +1,17 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 456
 expression: "render::detail_table(r.resource, &object_for(r))"
 ---
-status:                                              Created
-mode:                                                Payment
-transactionDetails.amount.baseAmount:                —
-referenceId:                                         ORDER-10001
-expiresAt:                                           2027-02-19T20:24:52.934Z
-transactionDetails.transactionReceipt.transactionId: —
-transactionDetails.transactionReceipt.status:        —
+paymentSessionId:                                         9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90
+paymentSessionType:                                       Checkout
+paymentSessionStatus:                                     Created
+paymentSessionMode:                                       Payment
+baseAmount:                                               25.00
+currencyCode:                                             USD
+referenceId:                                              ORDER-10001
+checkoutUrl:                                              https://checkout.example.com/9c1f7a3e
+expiresOn:                                                —
+paymentSessionResult.linkedTransaction.transactionId:     —
+paymentSessionResult.linkedTransaction.transactionStatus: —
+paymentSessionResult.paymentMethod.paymentMethodId:       —

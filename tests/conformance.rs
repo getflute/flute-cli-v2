@@ -17,8 +17,8 @@ fn vendored_bundle_matches_its_recorded_hash() {
 
 /// The bundle must hold exactly the operation set the design counted.
 #[test]
-fn the_bundle_declares_fifty_seven_non_webhook_operations() {
-    assert_eq!(support::spec::non_webhook_routes().len(), 57);
+fn the_bundle_declares_fifty_four_non_webhook_operations() {
+    assert_eq!(support::spec::documented_non_webhook_routes().len(), 54);
 }
 
 /// The generated fact sheet and the surface walker must mean the same thing by
@@ -51,7 +51,7 @@ fn the_generated_facts_agree_with_the_surface_walker() {
         include_bytes!("../docs/reference/openapi-v2.json"),
         &facts.bundle_sha256,
     );
-    let count = support::spec::non_webhook_routes().len();
+    let count = support::spec::documented_non_webhook_routes().len();
     assert_eq!(facts.operation_count, count);
     assert_eq!(facts.operations.len(), count);
 

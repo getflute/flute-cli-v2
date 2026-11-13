@@ -10,6 +10,8 @@ fn live_saved_card_sale() {
     let stored = json(&[
         "payment-methods",
         "add-card",
+        "--name",
+        "flute2 live",
         "--card",
         "4111111111111111",
         "--cvv",
@@ -146,6 +148,8 @@ fn live_saved_ach_debit_for_a_customer_needs_no_billing_address() {
     let stored = json(&[
         "payment-methods",
         "add-ach",
+        "--name",
+        "flute2 live",
         "--account",
         "123456783",
         "--routing",

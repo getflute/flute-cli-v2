@@ -52,7 +52,7 @@ async fn payment_method_get_card_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-payment-methods-paymentMethodId",
+        "flute-v2-get-payment-methods-paymentmethodid",
         "card",
     )
     .await;
@@ -68,7 +68,7 @@ async fn payment_method_get_ach_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-payment-methods-paymentMethodId",
+        "flute-v2-get-payment-methods-paymentmethodid",
         "ach",
     )
     .await;
@@ -84,7 +84,7 @@ async fn payment_method_add_card_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-methods-cards",
+        "flute-v2-post-payment-methods-card",
         "required only",
     )
     .await;
@@ -94,8 +94,12 @@ async fn payment_method_add_card_exchange_matches_the_contract() {
             "add-card",
             "--card",
             "4111111111111111",
+            "--cvv",
+            "123",
             "--exp",
             "12/2033",
+            "--name",
+            "My Visa Card",
         ])
         .assert()
         .success();
@@ -107,7 +111,7 @@ async fn payment_method_add_card_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-methods-cards",
+        "flute-v2-post-payment-methods-card",
         "linked to a customer and named",
     )
     .await;
@@ -152,6 +156,8 @@ async fn payment_method_add_ach_exchange_matches_the_contract() {
             "personal",
             "--account-type",
             "checking",
+            "--name",
+            "Personal Checking",
         ])
         .assert()
         .success();
@@ -179,6 +185,8 @@ async fn add_ach_without_an_account_type_sends_checking() {
             "021000021",
             "--account-holder-type",
             "personal",
+            "--name",
+            "Personal Checking",
         ])
         .assert()
         .success();
@@ -225,7 +233,7 @@ async fn payment_method_update_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-patch-payment-methods-paymentMethodId",
+        "flute-v2-patch-payment-methods-paymentmethodid",
         "rename",
     )
     .await;
@@ -241,7 +249,7 @@ async fn payment_method_delete_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-delete-payment-methods-paymentMethodId",
+        "flute-v2-delete-payment-methods-paymentmethodid",
         "default",
     )
     .await;
@@ -257,7 +265,7 @@ async fn payment_method_set_default_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-methods-paymentMethodId-set-default",
+        "flute-v2-post-payment-methods-paymentmethodid-set-default",
         "default",
     )
     .await;
@@ -347,11 +355,11 @@ async fn list_table_shows_the_masked_number_for_either_instrument() {
         .and(path("/v2/payment-methods"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "items": [
-                {"paymentMethodId": "pm_card", "type": "Card", "isDefault": true,
-                 "card": {"cardMask": "************1111",
+                {"paymentMethodId": "pm_card", "paymentMethodType": "Card", "isDefault": true,
+                 "cardDetails": {"maskedCardNumber": "************1111",
                           "expirationMonth": 1, "expirationYear": 2033}},
-                {"paymentMethodId": "pm_ach", "type": "ACH", "isDefault": false,
-                 "ach": {"accountNumber": "****6789"}}],
+                {"paymentMethodId": "pm_ach", "paymentMethodType": "ACH", "isDefault": false,
+                 "achDetails": {"maskedAccountNumber": "****6789"}}],
             "pageInfo": {"hasMore": false}})))
         .mount(&server)
         .await;
@@ -369,66 +377,6 @@ async fn list_table_shows_the_masked_number_for_either_instrument() {
         .stdout(predicate::str::contains("no"));
 }
 
-/// `--name` sets the instrument's label. The API spells it
-/// `paymentName` on the card route and `name` on the ACH route, so one flag
-/// covers an inconsistency in the API rather than exposing it.
-#[tokio::test]
-async fn the_name_flag_maps_to_each_route_s_own_wire_key() {
-    let server = support::mock_with_token().await;
-    Mock::given(method("POST"))
-        .and(path("/v2/payment-methods/cards"))
-        .and(body_json(serde_json::json!({
-            "cardNumber": "4111111111111111",
-            "expirationMonth": 12,
-            "expirationYear": 2033,
-            "paymentName": "Label"})))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
-        .mount(&server)
-        .await;
-    Mock::given(method("POST"))
-        .and(path("/v2/payment-methods/ach"))
-        .and(body_json(serde_json::json!({
-            "routingNumber": "021000021",
-            "accountNumber": "123456789",
-            "accountHolderType": "Personal",
-            "accountType": "Checking",
-            "name": "Label"})))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
-        .mount(&server)
-        .await;
-
-    support::bin(&server)
-        .args([
-            "payment-methods",
-            "add-card",
-            "--card",
-            "4111111111111111",
-            "--exp",
-            "12/2033",
-            "--name",
-            "Label",
-        ])
-        .assert()
-        .success();
-    support::bin(&server)
-        .args([
-            "payment-methods",
-            "add-ach",
-            "--account",
-            "123456789",
-            "--routing",
-            "021000021",
-            "--account-holder-type",
-            "personal",
-            "--account-type",
-            "checking",
-            "--name",
-            "Label",
-        ])
-        .assert()
-        .success();
-}
-
 /// The two ACH enums are case-sensitive on the wire, and a lowercase
 /// near-miss is not something an `additionalProperties: false` schema
 /// forgives.
@@ -438,7 +386,8 @@ async fn ach_enums_reach_the_wire_capitalised() {
     Mock::given(method("POST"))
         .and(path("/v2/payment-methods/ach"))
         .and(body_json(serde_json::json!({
-            "routingNumber": "021000021",
+            "paymentMethodName": "Savings",
+            "accountRoutingNumber": "021000021",
             "accountNumber": "123456789",
             "accountHolderType": "Business",
             "accountType": "Savings"})))
@@ -458,37 +407,40 @@ async fn ach_enums_reach_the_wire_capitalised() {
             "business",
             "--account-type",
             "savings",
+            "--name",
+            "Savings",
         ])
         .assert()
         .success();
 }
 
-/// A card with no `--cvv` is legal: `securityCode` is not required, and only
-/// the absent case can establish that it is omitted rather than nulled.
+/// The security code and the label are required by the schema, so a card
+/// without either is a usage error and nothing is sent.
 #[tokio::test]
-async fn add_card_omits_the_security_code_when_it_is_absent() {
+async fn add_card_without_a_security_code_or_name_is_a_usage_error() {
     let server = support::mock_with_token().await;
-    Mock::given(method("POST"))
-        .and(path("/v2/payment-methods/cards"))
-        .and(body_json(serde_json::json!({
-            "cardNumber": "4111111111111111",
-            "expirationMonth": 12,
-            "expirationYear": 2033})))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
-        .mount(&server)
-        .await;
-
-    support::bin(&server)
-        .args([
+    for missing in ["--cvv", "--name"] {
+        let mut args = vec![
             "payment-methods",
             "add-card",
             "--card",
             "4111111111111111",
             "--exp",
             "12/2033",
-        ])
-        .assert()
-        .success();
+        ];
+        if missing != "--cvv" {
+            args.extend(["--cvv", "123"]);
+        }
+        if missing != "--name" {
+            args.extend(["--name", "Label"]);
+        }
+        support::bin(&server)
+            .args(&args)
+            .assert()
+            .code(3)
+            .stderr(predicate::str::contains(missing));
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
 }
 
 /// Each bodyless write says what it did, in a sentence naming the instrument.
@@ -497,19 +449,19 @@ async fn the_confirmation_lines_are_sentences() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-patch-payment-methods-paymentMethodId",
+        "flute-v2-patch-payment-methods-paymentmethodid",
         "rename",
     )
     .await;
     support::mount(
         &server,
-        "flute-v2-delete-payment-methods-paymentMethodId",
+        "flute-v2-delete-payment-methods-paymentmethodid",
         "default",
     )
     .await;
     support::mount(
         &server,
-        "flute-v2-post-payment-methods-paymentMethodId-set-default",
+        "flute-v2-post-payment-methods-paymentmethodid-set-default",
         "default",
     )
     .await;
@@ -537,20 +489,20 @@ async fn the_confirmation_lines_are_sentences() {
 /// present, the one that does not apply null.
 fn read_back(kind: &str) -> serde_json::Value {
     let card = serde_json::json!({
-        "cardMask": "411111******1111", "cardTokenType": "Local",
+        "maskedCardNumber": "411111******1111", "cardTokenType": "Local",
         "expirationMonth": 12, "expirationYear": 30});
     let ach = serde_json::json!({
-        "accountHolderType": "Personal", "accountNumber": "****9012",
+        "accountHolderType": "Personal", "maskedAccountNumber": "****9012",
         "accountType": "Checking", "companyName": null,
-        "routingNumber": "021000021", "taxId": null});
+        "accountRoutingNumber": "021000021", "taxId": null});
     let (card, ach) = match kind {
         "Card" => (card, serde_json::Value::Null),
         _ => (serde_json::Value::Null, ach),
     };
     serde_json::json!({
-        "ach": ach, "card": card, "createdOn": "2026-09-16T18:57:50.022644Z",
-        "customerId": CUS, "isDefault": false, "name": "qa-doc",
-        "paymentMethodId": PM, "type": kind})
+        "achDetails": ach, "cardDetails": card, "createdOn": "2026-09-16T18:57:50.022644Z",
+        "customerId": CUS, "isDefault": false, "paymentMethodName": "qa-doc",
+        "paymentMethodId": PM, "paymentMethodType": kind})
 }
 
 async fn get_table(kind: &str) -> String {
@@ -570,12 +522,12 @@ async fn get_table(kind: &str) -> String {
     String::from_utf8(out).unwrap()
 }
 
-/// A card's read carries a null `ach`, and the table reports none of it.
+/// A card's read carries a null `achDetails`, and the table reports none of it.
 #[tokio::test]
 async fn a_card_s_table_shows_no_bank_account_rows() {
     let out = get_table("Card").await;
-    assert!(out.contains("card.cardMask:"), "{out}");
-    assert!(!out.contains("ach"), "{out}");
+    assert!(out.contains("cardDetails.maskedCardNumber:"), "{out}");
+    assert!(!out.contains("achDetails"), "{out}");
 }
 
 /// One expiry row in the EXP column's spelling, rather than a month row and
@@ -586,23 +538,23 @@ async fn a_card_s_table_shows_the_expiry_on_one_row() {
     assert_eq!(
         out,
         format!(
-            "paymentMethodId: {PM}\n\
-             type:            Card\n\
-             name:            qa-doc\n\
-             card.cardMask:   411111******1111\n\
-             card.expiry:     12/30\n\
-             isDefault:       no\n\
-             customerId:      {CUS}\n"
+            "paymentMethodId:              {PM}\n\
+             paymentMethodType:            Card\n\
+             paymentMethodName:            qa-doc\n\
+             cardDetails.maskedCardNumber: 411111******1111\n\
+             cardDetails.expiry:           12/30\n\
+             isDefault:                    no\n\
+             customerId:                   {CUS}\n"
         )
     );
 }
 
-/// An ACH read carries a null `card`, and the table reports none of it.
+/// An ACH read carries a null `cardDetails`, and the table reports none of it.
 #[tokio::test]
 async fn a_bank_account_s_table_shows_no_card_rows() {
     let out = get_table("ACH").await;
-    assert!(out.contains("ach.accountNumber:"), "{out}");
-    assert!(!out.contains("card"), "{out}");
+    assert!(out.contains("achDetails.maskedAccountNumber:"), "{out}");
+    assert!(!out.contains("cardDetails"), "{out}");
 }
 
 /// The table is the only view the instrument picks: JSON keeps the null
@@ -623,8 +575,8 @@ async fn a_card_s_json_keeps_the_null_ach_container() {
         .stdout
         .clone();
     let env: serde_json::Value = serde_json::from_slice(&out).unwrap();
-    assert_eq!(env["data"]["ach"], serde_json::Value::Null);
-    assert_eq!(env["data"]["card"]["expirationMonth"], 12);
+    assert_eq!(env["data"]["achDetails"], serde_json::Value::Null);
+    assert_eq!(env["data"]["cardDetails"]["expirationMonth"], 12);
 }
 
 /// A delete that finds nothing says so in the verb `customers delete` uses.

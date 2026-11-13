@@ -363,6 +363,7 @@ fn the_root_lists_its_commands_in_the_documented_order() {
             "pos",
             "settlements",
             "settings",
+            "merchants",
             "api-keys",
             "applications",
             "pricing-templates",

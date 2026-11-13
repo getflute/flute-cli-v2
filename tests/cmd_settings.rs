@@ -7,7 +7,12 @@ use wiremock::{Mock, ResponseTemplate};
 #[tokio::test]
 async fn settings_payment_config_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-get-settings-payment-config", "default").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-get-settings-payment-configuration",
+        "default",
+    )
+    .await;
     support::bin(&server)
         .args(["settings", "payment-config"])
         .assert()
@@ -18,12 +23,7 @@ async fn settings_payment_config_exchange_matches_the_contract() {
 #[tokio::test]
 async fn settings_contact_info_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(
-        &server,
-        "flute-v2-get-settings-contact-information",
-        "default",
-    )
-    .await;
+    let ex = support::mount(&server, "flute-v2-get-settings-locations", "default").await;
     support::bin(&server)
         .args(["settings", "contact-info"])
         .assert()
@@ -151,7 +151,7 @@ async fn settings_update_autofill_omits_the_containers_it_has_nothing_for() {
     Mock::given(method("PATCH"))
         .and(path("/v2/settings/transaction-autofill"))
         .and(body_json(serde_json::json!({
-            "level3Settings": {"product": {"code": "OFF001"}}})))
+            "level3Settings": {"product": {"productCode": "OFF001"}}})))
         .respond_with(ResponseTemplate::new(200))
         .mount(&server)
         .await;
@@ -166,7 +166,12 @@ async fn settings_update_autofill_omits_the_containers_it_has_nothing_for() {
 #[tokio::test]
 async fn payment_config_table_shows_the_processor_ids_first() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-get-settings-payment-config", "default").await;
+    support::mount(
+        &server,
+        "flute-v2-get-settings-payment-configuration",
+        "default",
+    )
+    .await;
     let out = support::bin(&server)
         .args(["--output", "table", "settings", "payment-config"])
         .assert()
@@ -195,17 +200,12 @@ async fn payment_config_table_shows_the_processor_ids_first() {
 #[tokio::test]
 async fn contact_info_table_reaches_into_the_repeated_addresses() {
     let server = support::mock_with_token().await;
-    support::mount(
-        &server,
-        "flute-v2-get-settings-contact-information",
-        "default",
-    )
-    .await;
+    support::mount(&server, "flute-v2-get-settings-locations", "default").await;
     support::bin(&server)
         .args(["--output", "table", "settings", "contact-info"])
         .assert()
         .success()
-        .stdout(predicate::str::contains("contactInfos[0].addressName"))
+        .stdout(predicate::str::contains("items[0].addressName"))
         .stdout(predicate::str::contains("Main Office"))
         .stdout(predicate::str::contains("+14155552309"));
 }
@@ -215,13 +215,13 @@ async fn contact_info_table_reaches_into_the_repeated_addresses() {
 #[tokio::test]
 async fn each_settings_read_carries_its_own_envelope_name() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-get-settings-payment-config", "default").await;
     support::mount(
         &server,
-        "flute-v2-get-settings-contact-information",
+        "flute-v2-get-settings-payment-configuration",
         "default",
     )
     .await;
+    support::mount(&server, "flute-v2-get-settings-locations", "default").await;
     support::mount(
         &server,
         "flute-v2-get-settings-transaction-autofill",
@@ -247,18 +247,17 @@ async fn each_settings_read_carries_its_own_envelope_name() {
     }
 }
 
-/// A bodyless write on a **singleton** resource: there is no id to confirm
+/// A 200 with no body on a **singleton** resource: there is no id to confirm
 /// from, so the confirmation names the resource and the verb, `quiet` prints
 /// nothing at all, and the JSON envelope carries no invented id key.
 #[tokio::test]
 async fn update_autofill_confirms_without_an_id() {
     let server = support::mock_with_token().await;
-    support::mount(
-        &server,
-        "flute-v2-patch-settings-transaction-autofill",
-        "one rate",
-    )
-    .await;
+    Mock::given(method("PATCH"))
+        .and(path("/v2/settings/transaction-autofill"))
+        .respond_with(ResponseTemplate::new(200))
+        .mount(&server)
+        .await;
     support::bin(&server)
         .args([
             "--output",
@@ -388,20 +387,20 @@ async fn update_autofill_offers_no_product_description() {
 async fn payment_config_quiet_prints_every_processor_id() {
     let server = support::mock_with_token().await;
     Mock::given(method("GET"))
-        .and(path("/v2/settings/payment-config"))
+        .and(path("/v2/settings/payment-configuration"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "availablePaymentProcessors": [
                 {
                     "paymentProcessorId": "6bbfbe3e-04dd-41cd-82bf-1466e0159007",
                     "processorName": "ACH",
                     "isDefault": true,
-                    "type": "Ach"},
+                    "processorType": "Ach"},
                 {
                     "paymentProcessorId": "8db2ff47-b143-4adb-ab58-a11111111111",
                     "processorName": "TSYS",
                     "isDefault": false,
-                    "type": "Tsys"}],
-            "currency": "USD"})))
+                    "processorType": "Tsys"}],
+            "currencyCode": "USD"})))
         .mount(&server)
         .await;
 
@@ -428,8 +427,8 @@ async fn update_autofill_reports_the_settings_the_api_stored() {
             "level3Settings": {
                 "dutyChargeRate": null,
                 "product": {
-                    "code": "W1",
-                    "discountPercentage": null,
+                    "productCode": "W1",
+                    "discountRate": null,
                     "measurementUnit": null,
                     "productName": null,
                     "quantity": null,
@@ -454,7 +453,10 @@ async fn update_autofill_reports_the_settings_the_api_stored() {
         .clone();
     let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(v["object"], "transaction_autofill");
-    assert_eq!(v["data"]["level3Settings"]["product"]["code"], "W1", "{v}");
+    assert_eq!(
+        v["data"]["level3Settings"]["product"]["productCode"], "W1",
+        "{v}"
+    );
     assert!(v["data"].get("updated").is_none(), "{v}");
 }
 
@@ -464,7 +466,7 @@ async fn update_autofill_reports_the_settings_the_api_stored() {
 async fn payment_config_table_reads_is_default_as_yes_or_no() {
     let server = support::mock_with_token().await;
     Mock::given(method("GET"))
-        .and(path("/v2/settings/payment-config"))
+        .and(path("/v2/settings/payment-configuration"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "availablePaymentProcessors": [
                 {"paymentProcessorId": "6bbfbe3e-04dd-41cd-82bf-1466e0159007", "isDefault": true},

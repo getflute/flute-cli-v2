@@ -48,11 +48,11 @@ impl Clearable {
             Self::L3ShippingRate => "shippingChargeRate",
             Self::L3DutyRate => "dutyChargeRate",
             Self::ProductName => "productName",
-            Self::ProductCode => "code",
+            Self::ProductCode => "productCode",
             Self::ProductUnit => "measurementUnit",
             Self::ProductUnitPrice => "unitPrice",
             Self::ProductQuantity => "quantity",
-            Self::ProductDiscount => "discountPercentage",
+            Self::ProductDiscount => "discountRate",
         }
     }
 
@@ -66,12 +66,12 @@ impl Clearable {
 #[derive(clap::Subcommand, Debug)]
 pub enum SettingsCommand {
     /// Show the account's payment configuration
-    /// (GET /v2/settings/payment-config).
+    /// (GET /v2/settings/payment-configuration).
     ///
     /// Processors, card types, tips and limits configured for the account.
     PaymentConfig,
-    /// Show the account's contact information
-    /// (GET /v2/settings/contact-information).
+    /// Show the account's locations and their contact details
+    /// (GET /v2/settings/locations).
     ContactInfo,
     /// Show the level 2 and level 3 autofill values
     /// (GET /v2/settings/transaction-autofill).
@@ -108,8 +108,8 @@ pub struct UpdateAutofillArgs {
     #[arg(long = "product-quantity", value_parser = parse_rate_patch, value_name = "QUANTITY", allow_negative_numbers = true)]
     pub quantity: Option<PatchNumber>,
     /// Default product discount, as a percentage.
-    #[arg(long = "product-discount", value_parser = parse_rate_patch, value_name = "DISCOUNT_PERCENTAGE", allow_negative_numbers = true)]
-    pub discount_percentage: Option<PatchNumber>,
+    #[arg(long = "product-discount", value_parser = parse_rate_patch, value_name = "DISCOUNT_RATE", allow_negative_numbers = true)]
+    pub discount_rate: Option<PatchNumber>,
     /// Clear a stored default back to nothing. Repeat for several defaults.
     ///
     /// An empty value does the same: `--product-code ""` and
@@ -125,12 +125,8 @@ pub struct UpdateAutofillArgs {
 /// PATCH with nothing in it is refused: the schema declares no required
 /// fields, so the API would accept the round trip and change nothing.
 ///
-/// **The product's wire names are not the transaction product's.** A
-/// `TransactionProductIsvDto` spells them `productCode` and `discountRate`;
-/// the autofill product spells the same two `code` and `discountPercentage`.
-/// Each is taken from its own schema. The autofill product carries no
-/// description at all: the API has no member for one and rejects a body
-/// naming it, so there is no flag to send it with.
+/// The autofill product carries no description: the API has no member for
+/// one and rejects a body naming it, so there is no flag to send it with.
 pub fn build_update_autofill_body(args: &UpdateAutofillArgs) -> Result<Value> {
     validate_update_autofill(args)?;
 
@@ -144,12 +140,12 @@ pub fn build_update_autofill_body(args: &UpdateAutofillArgs) -> Result<Value> {
 
     let mut product = Map::new();
     common::put_patch(&mut product, "productName", &args.product_name);
-    common::put_patch(&mut product, "code", &args.code);
+    common::put_patch(&mut product, "productCode", &args.code);
     common::put_patch(&mut product, "measurementUnit", &args.measurement_unit);
     for (key, value) in [
         ("unitPrice", args.unit_price),
         ("quantity", args.quantity),
-        ("discountPercentage", args.discount_percentage),
+        ("discountRate", args.discount_rate),
     ] {
         if let Some(v) = common::patch_number(value, to_amount_number)? {
             product.insert(key.to_string(), v);
@@ -235,10 +231,10 @@ pub static PAYMENT_CONFIG: Resource = Resource {
     detail: &[
         "/availablePaymentProcessors/[]/paymentProcessorId",
         "/availablePaymentProcessors/[]/processorName",
-        "/availablePaymentProcessors/[]/type",
+        "/availablePaymentProcessors/[]/processorType",
         "/availablePaymentProcessors/[]/isDefault",
-        "/currency",
-        "/companyName",
+        "/currencyCode",
+        "/merchantCompanyName",
     ],
     columns: &[Column {
         header: "PROCESSOR",
@@ -252,18 +248,18 @@ pub static PAYMENT_CONFIG: Resource = Resource {
 pub static CONTACT_INFO: Resource = Resource {
     object: "contact_info",
     object_list: "contact_infos",
-    id: "/contactInfos/0/contactInfoId",
+    id: "/items/0/locationId",
     detail: &[
-        "/contactInfos/[]/contactInfoId",
-        "/contactInfos/[]/addressName",
-        "/contactInfos/[]/isMainAddress",
-        "/contactInfos/[]/email",
-        "/contactInfos/[]/mobilePhoneNumber",
+        "/items/[]/locationId",
+        "/items/[]/addressName",
+        "/items/[]/isMainAddress",
+        "/items/[]/email",
+        "/items/[]/phoneNumber",
     ],
     columns: &[Column {
-        header: "CONTACT",
+        header: "LOCATION",
         width: 36,
-        cell: Cell::Path("/contactInfos/0/contactInfoId"),
+        cell: Cell::Path("/items/0/locationId"),
     }],
     amounts: &[],
     yes_no: &[],
@@ -281,11 +277,11 @@ pub static TRANSACTION_AUTOFILL: Resource = Resource {
         "/level3Settings/shippingChargeRate",
         "/level3Settings/dutyChargeRate",
         "/level3Settings/product/productName",
-        "/level3Settings/product/code",
+        "/level3Settings/product/productCode",
         "/level3Settings/product/measurementUnit",
         "/level3Settings/product/unitPrice",
         "/level3Settings/product/quantity",
-        "/level3Settings/product/discountPercentage",
+        "/level3Settings/product/discountRate",
     ],
     columns: &[Column {
         header: "TAX RATE",
@@ -301,7 +297,7 @@ pub async fn dispatch(ctx: &Ctx, command: SettingsCommand) -> Result<()> {
         SettingsCommand::PaymentConfig => {
             let resp = ctx
                 .api
-                .request(Method::GET, "/v2/settings/payment-config", &[], None)
+                .request(Method::GET, "/v2/settings/payment-configuration", &[], None)
                 .await?;
             let data = common::body_of(resp.body)?;
             // An account can hold several processors, and `quiet` is what a
@@ -325,7 +321,7 @@ pub async fn dispatch(ctx: &Ctx, command: SettingsCommand) -> Result<()> {
         SettingsCommand::ContactInfo => {
             let resp = ctx
                 .api
-                .request(Method::GET, "/v2/settings/contact-information", &[], None)
+                .request(Method::GET, "/v2/settings/locations", &[], None)
                 .await?;
             render::one(
                 ctx,
@@ -359,7 +355,7 @@ pub async fn dispatch(ctx: &Ctx, command: SettingsCommand) -> Result<()> {
                 ),
                 (
                     "--product-discount",
-                    args.discount_percentage.and_then(PatchNumber::set),
+                    args.discount_rate.and_then(PatchNumber::set),
                 ),
             ]);
             let body = build_update_autofill_body(&args)?;
@@ -418,7 +414,7 @@ mod tests {
             measurement_unit: Some("pcs".into()),
             unit_price: Some(PatchNumber::Set("25.00".parse().unwrap())),
             quantity: Some(PatchNumber::Set("10.0".parse().unwrap())),
-            discount_percentage: Some(PatchNumber::Set("5.0".parse().unwrap())),
+            discount_rate: Some(PatchNumber::Set("5.0".parse().unwrap())),
             clear: vec![],
         };
         let body = build_update_autofill_body(&args).unwrap();
@@ -430,35 +426,11 @@ mod tests {
         assert_eq!(body["level3Settings"]["dutyChargeRate"].to_string(), "2.5");
         let product = &body["level3Settings"]["product"];
         assert_eq!(product["productName"], "Office Supplies");
-        assert_eq!(product["code"], "OFF001");
+        assert_eq!(product["productCode"], "OFF001");
         assert_eq!(product["measurementUnit"], "pcs");
         assert_eq!(product["unitPrice"].to_string(), "25.00");
         assert_eq!(product["quantity"].to_string(), "10.0");
-        assert_eq!(product["discountPercentage"].to_string(), "5.0");
-    }
-
-    /// The autofill product spells two of its fields differently from the
-    /// transaction product. Sending the transaction's names here would be
-    /// rejected under `additionalProperties: false`.
-    #[test]
-    fn the_product_uses_the_autofill_schemas_own_wire_names() {
-        let args = UpdateAutofillArgs {
-            code: Some("OFF001".into()),
-            discount_percentage: Some(PatchNumber::Set("5.0".parse().unwrap())),
-            ..Default::default()
-        };
-        let product = build_update_autofill_body(&args).unwrap()["level3Settings"]["product"]
-            .as_object()
-            .cloned()
-            .unwrap();
-        assert!(product.contains_key("code"));
-        assert!(product.contains_key("discountPercentage"));
-        for transaction_spelling in ["productCode", "discountRate"] {
-            assert!(
-                !product.contains_key(transaction_spelling),
-                "{transaction_spelling} is the transaction product's name, not this one's"
-            );
-        }
+        assert_eq!(product["discountRate"].to_string(), "5.0");
     }
 
     /// A container appears only when something inside it does.
@@ -546,6 +518,9 @@ mod tests {
             ..Default::default()
         };
         let body = build_update_autofill_body(&args).unwrap();
-        assert_eq!(body["level3Settings"]["product"]["code"], Value::Null);
+        assert_eq!(
+            body["level3Settings"]["product"].get("productCode"),
+            Some(&Value::Null)
+        );
     }
 }

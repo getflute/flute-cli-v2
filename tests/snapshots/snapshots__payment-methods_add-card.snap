@@ -1,18 +1,35 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Vault a card (POST /v2/payment-methods/cards)
+Vault a card (POST /v2/payment-methods/card)
 
-Usage: flute2 payment-methods add-card [OPTIONS] --card <CARD> --exp <EXP>
+Usage: flute2 payment-methods add-card [OPTIONS] --card <CARD> --exp <EXP> --cvv <CVV> --name <PAYMENT_METHOD_NAME>
 
 Options:
-      --card <CARD>                Card PAN (primary account number), e.g. `4111111111111111` (required)
-      --exp <EXP>                  Card expiry in MM/YY or MM/YYYY format, e.g. `12/26` (required)
-      --cvv <CVV>                  Card CVV/security code
-      --customer-id <CUSTOMER_ID>  Customer UUID to vault the card against
-      --name <PAYMENT_NAME>        Friendly label for this payment method
-  -h, --help                       Print help
+      --card <CARD>
+          Card PAN (primary account number), e.g. `4111111111111111` (required)
+      --exp <EXP>
+          Card expiry in MM/YY or MM/YYYY format, e.g. `12/26` (required)
+      --cvv <CVV>
+          Card CVV/security code (required)
+      --customer-id <CUSTOMER_ID>
+          Customer UUID to vault the card against
+      --name <PAYMENT_METHOD_NAME>
+          Friendly label for this payment method (required)
+      --cardholder-first-name <FIRST_NAME>
+          Cardholder first name for address verification. Overrides a linked customer's for this check only; never stored
+      --cardholder-last-name <LAST_NAME>
+          Cardholder last name for address verification. Overrides a linked customer's for this check only; never stored
+      --billing-line1 <LINE1>
+          AVS billing street line 1. Overrides a linked customer's for this check only; never stored
+      --billing-postal-code <POSTAL_CODE>
+          AVS billing postal / ZIP code
+      --billing-country <COUNTRY>
+          AVS billing country code (e.g. `US`). With a street or postal code and no linked customer, the API assumes `US`
+  -h, --help
+          Print help
 
 Global options:
       --profile <PROFILE>  Active profile (environment). `sandbox` (default) or `production`/`prod` [env: FLUTE2_PROFILE=]

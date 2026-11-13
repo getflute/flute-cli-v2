@@ -92,6 +92,9 @@ mod payment_sessions;
 #[path = "live/api_keys.rs"]
 mod api_keys;
 
+#[path = "live/merchants.rs"]
+mod merchants;
+
 #[path = "live/applications.rs"]
 mod applications;
 

@@ -14,7 +14,12 @@ const CUS: &str = "588f57a5-fe6a-4844-851e-e98914e81980";
 #[tokio::test]
 async fn payment_session_flexible_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-payment-sessions", "flexible amount").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-payment-sessions-checkout",
+        "flexible amount",
+    )
+    .await;
     support::bin(&server)
         .args(["payment-sessions", "create"])
         .assert()
@@ -27,7 +32,12 @@ async fn payment_session_flexible_exchange_matches_the_contract() {
 #[tokio::test]
 async fn payment_session_vault_only_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-payment-sessions", "vault only").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-payment-sessions-checkout",
+        "vault only",
+    )
+    .await;
     support::bin(&server)
         .args([
             "payment-sessions",
@@ -45,7 +55,12 @@ async fn payment_session_vault_only_exchange_matches_the_contract() {
 #[tokio::test]
 async fn payment_session_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-payment-sessions", "fully specified").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-payment-sessions-checkout",
+        "fully specified",
+    )
+    .await;
     support::bin(&server)
         .args([
             "payment-sessions",
@@ -67,10 +82,6 @@ async fn payment_session_full_exchange_matches_the_contract() {
             "--skip-address-verification",
             "--page-name",
             "Analytical Engines checkout",
-            "--payment-notes",
-            "Repair deposit",
-            "--after-completion-message",
-            "Thank you.",
             "--expires-at",
             "2027-02-19T20:24:52.934Z",
             "--metadata",
@@ -90,7 +101,7 @@ async fn payment_session_full_exchange_matches_the_contract() {
 #[tokio::test]
 async fn payment_session_create_tax_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-payment-sessions", "tax").await;
+    let ex = support::mount(&server, "flute-v2-post-payment-sessions-checkout", "tax").await;
     support::bin(&server)
         .args([
             "payment-sessions",
@@ -110,7 +121,12 @@ async fn payment_session_create_tax_matches_the_contract() {
 #[tokio::test]
 async fn payment_session_create_faster_ach_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-payment-sessions", "faster ACH").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-payment-sessions-checkout",
+        "faster ACH",
+    )
+    .await;
     support::bin(&server)
         .args([
             "payment-sessions",
@@ -123,6 +139,59 @@ async fn payment_session_create_faster_ach_matches_the_contract() {
         .assert()
         .success();
     support::assert_exchange_observed(&server, &ex).await;
+}
+
+/// `--type elements` creates the session at the Elements route.
+#[tokio::test]
+async fn payment_session_elements_exchange_matches_the_contract() {
+    let server = support::mock_with_token().await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-payment-sessions-elements",
+        "default",
+    )
+    .await;
+    support::bin(&server)
+        .args([
+            "payment-sessions",
+            "create",
+            "--type",
+            "elements",
+            "--amount",
+            "20.00",
+            "--reference-id",
+            "ORDER-10002",
+        ])
+        .assert()
+        .success();
+    support::assert_exchange_observed(&server, &ex).await;
+}
+
+/// An Elements session has no hosted page, so the flags that configure one
+/// are refused before any request, named in the message.
+#[tokio::test]
+async fn an_elements_session_refuses_hosted_page_flags_before_the_wire() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args([
+            "payment-sessions",
+            "create",
+            "--type",
+            "elements",
+            "--return-url",
+            "https://example.com/done",
+        ])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("--return-url"));
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+    );
 }
 
 #[tokio::test]
@@ -154,7 +223,7 @@ async fn payment_session_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-payment-sessions-paymentSessionId",
+        "flute-v2-get-payment-sessions-paymentsessionid",
         "default",
     )
     .await;
@@ -170,7 +239,7 @@ async fn payment_session_cancel_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-sessions-paymentSessionId-cancel",
+        "flute-v2-post-payment-sessions-paymentsessionid-cancel",
         "default",
     )
     .await;
@@ -306,17 +375,16 @@ async fn a_vault_only_session_refuses_checkout_flags_before_the_wire() {
     );
 }
 
-/// A save-method create answers with an id and a null `paymentMethods`, so
+/// A save-method create answers with a null `paymentMethods`, so
 /// its table carries no payment-method rows that could never fill.
 #[tokio::test]
 async fn a_vault_only_create_table_has_no_payment_method_rows() {
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
-        .and(path("/v2/payment-sessions"))
-        .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_json(serde_json::json!({"id": SESSION, "paymentMethods": null})),
-        )
+        .and(path("/v2/payment-sessions/checkout"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(
+            serde_json::json!({"paymentSessionId": SESSION, "paymentMethods": null}),
+        ))
         .mount(&server)
         .await;
     support::bin(&server)
@@ -340,10 +408,13 @@ async fn a_vault_only_create_table_has_no_payment_method_rows() {
 async fn metadata_splits_on_the_first_equals_only() {
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
-        .and(path("/v2/payment-sessions"))
+        .and(path("/v2/payment-sessions/checkout"))
         .and(body_json(serde_json::json!({
             "metadata": {"query": "a=b&c=d"}})))
-        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"id": SESSION})))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(serde_json::json!({"paymentSessionId": SESSION})),
+        )
         .mount(&server)
         .await;
     support::bin(&server)
@@ -370,16 +441,20 @@ async fn metadata_without_an_equals_is_a_usage_error() {
     );
 }
 
-/// **The get response carries no identifier of any kind**, so `quiet` on a
-/// read has nothing to print — and prints nothing at all, not a blank line a
-/// script would read as a value. Only the create response declares an `id`.
+/// The create and the read both answer with the whole session, so `quiet`
+/// prints its identifier on each.
 #[tokio::test]
-async fn quiet_prints_an_id_on_create_and_nothing_on_get() {
+async fn quiet_prints_the_id_on_create_and_on_get() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-post-payment-sessions", "flexible amount").await;
     support::mount(
         &server,
-        "flute-v2-get-payment-sessions-paymentSessionId",
+        "flute-v2-post-payment-sessions-checkout",
+        "flexible amount",
+    )
+    .await;
+    support::mount(
+        &server,
+        "flute-v2-get-payment-sessions-paymentsessionid",
         "default",
     )
     .await;
@@ -394,7 +469,7 @@ async fn quiet_prints_an_id_on_create_and_nothing_on_get() {
         .args(["--output", "quiet", "payment-sessions", "get", SESSION])
         .assert()
         .success()
-        .stdout("");
+        .stdout(format!("{SESSION}\n"));
 }
 
 /// A bodyless success has no resource to print, so the cancel confirms from
@@ -404,7 +479,7 @@ async fn cancel_confirms_from_the_request() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-payment-sessions-paymentSessionId-cancel",
+        "flute-v2-post-payment-sessions-paymentsessionid-cancel",
         "default",
     )
     .await;
@@ -419,7 +494,7 @@ async fn cancel_confirms_from_the_request() {
         ])
         .assert()
         .success()
-        .stdout(predicate::str::contains("\"id\""))
+        .stdout(predicate::str::contains("\"paymentSessionId\""))
         .stdout(predicate::str::contains("\"cancelled\": true"));
 }
 
@@ -429,7 +504,7 @@ async fn the_confirmation_line_is_a_sentence() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-payment-sessions-paymentSessionId-cancel",
+        "flute-v2-post-payment-sessions-paymentsessionid-cancel",
         "default",
     )
     .await;
