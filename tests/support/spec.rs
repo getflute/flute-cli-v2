@@ -581,10 +581,10 @@ pub enum Rule {
     /// `required`, `additionalProperties` and every other property's
     /// constraints still apply, so this is narrower than it looks.
     ///
-    /// The keywords are named rather than fixed, because the two rules that
-    /// need this do not relax the same thing: one has a pattern its own
-    /// example fails, the other a minimum its own description contradicts.
-    /// Every named keyword must be present on the property, or the rule is
+    /// The keywords are named rather than fixed, because a property can carry
+    /// a pattern its own example fails or a minimum its own description
+    /// contradicts, and each needs a different keyword dropped. Every named
+    /// keyword must be present on the property, or the rule is
     /// stale.
     RequestFieldConstraint {
         operations: &'static [&'static str],
@@ -645,24 +645,6 @@ pub static DIVERGENCES: &[Divergence] = &[
         },
         evidence: "live_card_sale_without_billing_address",
         removal: "published CreateTransactionRequestDto does not require billingAddress",
-    },
-    Divergence {
-        // `SessionMode` documents that a `SaveMethod` session must send a
-        // `baseAmount` of `0`, and `baseAmount` declares `exclusiveMinimum: 0`,
-        // which refuses that zero. The CLI sends what the description
-        // documents, so the bound is dropped from that one property.
-        name: "the exclusive minimum on a payment session's baseAmount",
-        rule: Rule::RequestFieldConstraint {
-            operations: &[
-                "flute-v2-post-payment-sessions-checkout",
-                "flute-v2-post-payment-sessions-elements",
-            ],
-            pointer: "/baseAmount",
-            keywords: &["exclusiveMinimum"],
-        },
-        evidence: "live_payment_session_vault_only_sends_a_zero_amount",
-        removal: "baseAmount on the payment-session create schemas permits the \
-                  zero a SaveMethod session sends",
     },
     Divergence {
         // The seven writes declare `PageOfGetTransactionResponseDto`, and

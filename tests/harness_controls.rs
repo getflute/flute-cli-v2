@@ -116,7 +116,7 @@ fn conformance_rejects_a_valid_body_on_the_wrong_operation() {
     });
 }
 
-/// `merchantId` is a documented filter the server ignores. An undeclared
+/// The server ignores a query parameter it does not know. An undeclared
 /// query parameter is therefore invisible at runtime, and conformance is the
 /// only layer that can see it.
 #[test]
@@ -754,9 +754,8 @@ fn assert_payment_session(body: serde_json::Value) {
     spec::assert_exchange_conforms("flute-v2-post-payment-sessions-checkout", &req, &resp);
 }
 
-/// The exempt value must pass, or the controls below prove nothing.
-/// `baseAmount` declares `exclusiveMinimum: 0` and `SessionMode` says a
-/// `SaveMethod` session's amount must be **zero**.
+/// `SessionMode` says a `SaveMethod` session's amount must be **zero**, and
+/// `baseAmount` declares no minimum that refuses it.
 #[test]
 fn conformance_accepts_the_documented_zero_amount_on_a_vault_only_session() {
     assert_payment_session(json!({
@@ -765,9 +764,8 @@ fn conformance_accepts_the_documented_zero_amount_on_a_vault_only_session() {
         "customerHandling": "CreateCustomer"}));
 }
 
-/// **The relaxation is one property of one operation.** A minimum declared
-/// elsewhere still holds — the relaxed schema is copied rather than mutated,
-/// and `RELAXED` is shared by every operation.
+/// A minimum declared on a request property is enforced: a zero tip on a POS
+/// sale fails conformance.
 #[test]
 fn conformance_still_enforces_a_minimum_on_another_operation() {
     let req = RequestFixture {
@@ -794,19 +792,18 @@ fn conformance_still_enforces_a_minimum_on_another_operation() {
     });
 }
 
-/// And the type still holds on the relaxed property: an amount is a number,
-/// and dropping a bound is not dropping the schema.
+/// An amount is a number, so a string zero fails conformance.
 #[test]
-fn conformance_still_type_checks_the_property_whose_minimum_is_relaxed() {
+fn conformance_type_checks_a_payment_session_amount() {
     assert_rejects("does not conform", || {
         assert_payment_session(json!({"paymentSessionMode": "SaveMethod", "baseAmount": "0"}));
     });
 }
 
-/// `additionalProperties: false` is untouched, so an undeclared key is still
-/// rejected on the same operation.
+/// `additionalProperties: false` rejects an undeclared key on a payment
+/// session.
 #[test]
-fn conformance_still_rejects_an_undeclared_key_on_a_payment_session() {
+fn conformance_rejects_an_undeclared_key_on_a_payment_session() {
     assert_rejects("does not conform", || {
         assert_payment_session(json!({"baseAmount": amount("0"), "notAField": 1}));
     });

@@ -33,7 +33,6 @@ pub fn build_list_transactions_query(
     }
     common::push_str(&mut query, "paymentMethodType", &args.payment_method_type);
     common::push_id(&mut query, "--customer-id", "customerId", &args.customer_id)?;
-    common::push_id(&mut query, "--merchant-id", "merchantId", &args.merchant_id)?;
     // Amounts reach the query as their exact digits, never through an f64.
     for (key, value) in [
         ("minAmount", args.min_amount),
@@ -179,7 +178,8 @@ pub fn build_share_receipt_body(args: &ShareReceiptArgs) -> Result<Value> {
 
 /// Build the calculate-amount body. No field is required by schema, but an
 /// amount to calculate on is the point of the call. The tip and discount
-/// rules are `create`'s.
+/// rules are `create`'s. Tax is `--tax-mode` with exactly one of `--tax-rate`
+/// or `--tax-amount`, or none of the three, as the schema documents.
 pub fn build_calculate_amount_body(args: &CalculateAmountArgs) -> Result<Value> {
     if args.base_amount <= Decimal::ZERO {
         anyhow::bail!("--amount must be greater than zero");
@@ -190,6 +190,16 @@ pub fn build_calculate_amount_body(args: &CalculateAmountArgs) -> Result<Value> 
         args.discount_amount,
         args.discount_rate,
     )?;
+    match (args.tax_mode, args.tax_rate, args.tax_amount) {
+        (None, None, None) | (Some(_), Some(_), None) | (Some(_), None, Some(_)) => {}
+        (Some(_), None, None) => {
+            anyhow::bail!("--tax-mode needs one of --tax-rate or --tax-amount")
+        }
+        (_, Some(_), Some(_)) => {
+            anyhow::bail!("--tax-rate and --tax-amount cannot be used together; pass one")
+        }
+        (None, _, _) => anyhow::bail!("--tax-rate and --tax-amount need --tax-mode"),
+    }
     let mut body = Map::new();
     body.insert("baseAmount".into(), to_amount_number(args.base_amount)?);
     if let Some(code) = args.currency_code.as_ref().filter(|s| !s.is_empty()) {
@@ -209,6 +219,7 @@ pub fn build_calculate_amount_body(args: &CalculateAmountArgs) -> Result<Value> 
             body.insert(key.to_string(), to_amount_number(v)?);
         }
     }
+    common::put_tax(&mut body, args.tax_amount, args.tax_rate, args.tax_mode)?;
     Ok(Value::Object(body))
 }
 

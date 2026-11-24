@@ -3,7 +3,7 @@
 
 use crate::cli::address::{BillingArgs, ShippingArgs};
 use crate::cli::common::{
-    AccountHolderType, AccountType, CaptureMethod, PaginationArgs, PricingType,
+    AccountHolderType, AccountType, CaptureMethod, PaginationArgs, PricingType, TaxMode,
 };
 use crate::cli::money::{parse_amount, parse_rate};
 use rust_decimal::Decimal;
@@ -247,9 +247,6 @@ pub struct ListTransactionsArgs {
     /// Filter by customer UUID.
     #[arg(long, id = "txn_list_customer_id", value_name = "CUSTOMER_ID")]
     pub customer_id: Option<String>,
-    /// Filter by merchant UUID.
-    #[arg(long, id = "txn_merchant_id", value_name = "MERCHANT_ID")]
-    pub merchant_id: Option<String>,
     /// Filter results at or above this amount.
     #[arg(long, value_parser = parse_amount, id = "txn_min_amount", value_name = "MIN_AMOUNT", allow_negative_numbers = true)]
     pub min_amount: Option<Decimal>,
@@ -341,6 +338,18 @@ pub struct CalculateAmountArgs {
     /// Surcharge rate as a percentage, e.g. `3.5` for 3.5%.
     #[arg(long, value_parser = parse_rate, id = "calc_surcharge_rate", value_name = "SURCHARGE_RATE", allow_negative_numbers = true)]
     pub surcharge_rate: Option<Decimal>,
+    /// Tax as a plain amount, e.g. `1.00`. Needs `--tax-mode`, and excludes
+    /// `--tax-rate`.
+    #[arg(long, value_parser = parse_amount, id = "calc_tax_amount", value_name = "TAX_AMOUNT", allow_negative_numbers = true)]
+    pub tax_amount: Option<Decimal>,
+    /// Tax as a percentage, e.g. `8.25` for 8.25%. Needs `--tax-mode`, and
+    /// excludes `--tax-amount`.
+    #[arg(long, value_parser = parse_rate, id = "calc_tax_rate", value_name = "TAX_RATE", allow_negative_numbers = true)]
+    pub tax_rate: Option<Decimal>,
+    /// Whether the tax is added to the amount (`exclusive`) or included in it
+    /// (`inclusive`). Needs exactly one of `--tax-rate` or `--tax-amount`.
+    #[arg(long, value_enum, id = "calc_tax_mode", value_name = "TAX_MODE")]
+    pub tax_mode: Option<TaxMode>,
 }
 
 /// The payment instrument, shared by `transactions create` and

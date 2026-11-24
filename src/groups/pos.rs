@@ -749,12 +749,12 @@ pub async fn dispatch(ctx: &Ctx, command: PosCommand) -> Result<()> {
                     Some(body),
                 )
                 .await?;
-            // 200 with no body, so the confirmation comes from the request.
+            // 204 with no body, so the confirmation comes from the request.
             render::confirmed(
                 ctx,
                 &POS_TRANSACTION,
                 &pos_transaction_id,
-                // The empty 200 means the request was accepted, not that
+                // The empty 204 means the request was accepted, not that
                 // anything printed: an idle printer answers the same.
                 "sent",
                 &format!(

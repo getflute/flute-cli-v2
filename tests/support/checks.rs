@@ -16,8 +16,8 @@ use super::spec::{self, assert_exchange_conforms};
 pub fn operation_set_matches_spec(contracts: &[Contract]) {
     assert_eq!(
         spec::documented_non_webhook_routes().len(),
-        54,
-        "54 documented non-webhook operations expected"
+        53,
+        "53 documented non-webhook operations expected"
     );
     let mut spec_routes = spec::non_webhook_routes();
     spec_routes.sort();

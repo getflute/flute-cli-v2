@@ -13,8 +13,9 @@ use serde_json::{Map, Value};
 
 #[derive(clap::Args, Debug, Default, Clone)]
 pub struct PaginationArgs {
-    /// Page number to fetch. Zero-based.
-    #[arg(long, id = "page_index", value_name = "PAGE_INDEX")]
+    /// Page number to fetch. Zero-based, at most 100000.
+    #[arg(long, id = "page_index", value_name = "PAGE_INDEX",
+          value_parser = clap::value_parser!(u32).range(..=100_000))]
     pub page_index: Option<u32>,
     /// Maximum results per page (1-100). Omit it to use the server's default.
     #[arg(long, id = "page_size", value_name = "PAGE_SIZE")]

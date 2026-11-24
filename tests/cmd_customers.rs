@@ -745,14 +745,14 @@ async fn a_delete_that_finds_nothing_says_nothing_was_deleted() {
         .stdout(predicate::str::contains("nothing was deleted"));
 }
 
-/// Both answer 200 with **no body**, so they confirm rather than print, and
-/// the id in `quiet` mode can only come from the request.
+/// A delete answers 204 with **no body**, so it confirms rather than prints,
+/// and the id in `quiet` mode can only come from the request.
 #[tokio::test]
 async fn a_bodyless_write_confirms_with_the_id_from_the_request() {
     let server = support::mock_with_token().await;
     Mock::given(method("DELETE"))
         .and(path("/v2/customers/cus_9"))
-        .respond_with(ResponseTemplate::new(200))
+        .respond_with(ResponseTemplate::new(204))
         .mount(&server)
         .await;
 
@@ -1423,5 +1423,25 @@ async fn an_update_with_only_an_empty_address_component_is_refused_with_the_reas
             .unwrap()
             .iter()
             .all(|r| r.url.path() == "/oauth2/token"),
+    );
+}
+
+/// Every paged list documents `pageIndex` up to 100000, and the API answers
+/// 100001 with a 400, so the flag refuses it before the wire.
+#[tokio::test]
+async fn a_page_index_above_the_documented_maximum_is_refused_before_the_wire() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args(["customers", "list", "--page-index", "100001"])
+        .assert()
+        .code(3);
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+        "a refused page index must not reach the API"
     );
 }

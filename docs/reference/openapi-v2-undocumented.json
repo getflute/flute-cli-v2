@@ -1237,10 +1237,10 @@
         "name": "idempotency-key",
         "in": "header",
         "required": false,
-        "description": "Specifies the client-generated `idempotency-key`.\n\nThis key is optional.\nWe recommend using the key to prevent multiple invocations of the operation.\nThis key makes this request safely retryable, or idempotent.\nIf the idempotency key is not included, the call will not have idempotency protection.\n\nA retry with the same key, made within the retention window, returns the original response verbatim.\nThe operation is not repeated.\nThe retention window, also called the TTL (time to live) is 1440 minutes (24 hours) by default but this setting may be changed.\n\nA retry with the same key while the original request is still processing returns `409 Conflict` (`IdempotencyKeyInProgress`).\nRetry again after a short delay.\n\nReusing the same key with a different request body returns `422 Unprocessable Content` (`IdempotencyKeyConflict`).\nGenerate a new key for each distinct operation.\n\nA `500` series server error is not stored against the key.\nA retry with the same key after a `500` series response processes the request again.\n",
+        "description": "Specifies the client-generated `idempotency-key`.\n\nThis key is optional.\nWe recommend using the key to prevent multiple invocations of the operation.\nThis key makes this request safely retryable, or idempotent.\nIf the idempotency key is not included, the call will not have idempotency protection.\n\nA retry with the same key, made within the retention window, returns the original response verbatim.\nThe operation is not repeated.\nThe retention window, also called the TTL (time to live) is 1440 minutes (24 hours) by default but this setting may be changed.\n\nA retry with the same key while the original request is still processing returns `409 Conflict` (`IdempotencyKeyInProgress`).\nRetry again after a short delay.\n\nReusing the same key with a different request body returns `422 Unprocessable Content` (`IdempotencyKeyConflict`).\nGenerate a new key for each distinct operation.\n\nA `500` series server error is not stored under the key.\nA retry with the same key after a `500` series response processes the request again.\n",
         "schema": {
           "type": "string",
-          "format": "uuid",
+          "format": "UUID",
           "maxLength": 255,
           "example": "6a1f7e2c-4b3d-4e5a-8f9c-1d2e3f4a5b6c"
         }
@@ -1362,7 +1362,7 @@
               "$ref": "#/components/schemas/CommonExceptionExample"
             },
             "example": {
-              "details": "Entity with ID b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.",
+              "details": "Entity with identifier b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.",
               "statusCode": 404,
               "source": "<Service>",
               "exceptionType": "NotFoundException",
@@ -1371,7 +1371,7 @@
               "errorCode": "N0000",
               "title": "Resource not found",
               "cause": "The requested resource does not exist or has been deleted.",
-              "resolution": "Verify the resource ID is correct or retrieve a list of available resources.",
+              "resolution": "Verify the resource identifier is correct or retrieve a list of available resources.",
               "documentationUrl": "https://developer.flute.com/"
             }
           }
@@ -2345,7 +2345,7 @@
             "type": "string",
             "nullable": true,
             "x-method": "response",
-            "description": "Indicates the entity identifier.\n\nThis is a field on Flute's standard error response object, alongside values such as `correlationId`, `errorCode`, or `statusCode`.\nIt's the identifier of the specific resource the failed request was about.\n\nError messages may specify \"Entity with ID b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.\"\n\nWhen a 404 (or similar entity-specific error, like a conflict) comes back, \ncheck `entityId` to get the exact identifier of the record that couldn't be found or matched. \nThis is useful for confirming which resource reference was wrong, especially if the request touched multiple identifiers at once.\n\nExample: null\n"
+            "description": "Indicates the entity identifier.\n\nThis is a field on Flute's standard error response object, alongside values such as `correlationId`, `errorCode`, or `statusCode`.\nIt's the identifier of the specific resource the failed request was about.\n\nError messages may specify \"Entity with identifier b31fbe9f-eebb-45ce-9cae-92265389f47f does not exist or has been deleted.\"\n\nWhen a 404 (or similar entity-specific error, like a conflict) comes back, \ncheck `entityId` to get the exact identifier of the record that couldn't be found or matched. \nThis is useful for confirming which resource reference was wrong, especially if the request touched multiple identifiers at once.\n\nExample: null\n"
           },
           "errorCode": {
             "type": "string",
@@ -2371,8 +2371,8 @@
             "type": "string",
             "nullable": true,
             "x-method": "response",
-            "description": "Indicates the recommended action for resolving the error.\n\nExample: Verify the resource ID is correct or retrieve a list of available resources.\n",
-            "example": "Verify the resource ID is correct or retrieve a list of available resources."
+            "description": "Indicates the recommended action for resolving the error.\n\nExample: Verify the resource identifier is correct or retrieve a list of available resources.\n",
+            "example": "Verify the resource identifier is correct or retrieve a list of available resources."
           },
           "documentationUrl": {
             "type": "string",
@@ -2890,7 +2890,7 @@
           },
           "hasMore": {
             "type": "boolean",
-            "description": "Indicates additional pages are available after the current one.\n\nIf `true`, additional pages are available after the current one.<br>\nIf `false`, additional pages are not available after the current one.\n\nExample: true\n",
+            "description": "Indicates additional pages are available after the current one.\n\nValid values are:\n\n| Value | Description |\n|-------|-------------|\n| false | Additional pages are not available after the current one. |\n| true  | Additional pages are available after the current one. |\n\nExample: true\n",
             "example": true
           }
         }

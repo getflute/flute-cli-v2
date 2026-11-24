@@ -410,8 +410,8 @@ one named. An identifier sent in a query parameter or a body is held to the
 empty rule alone — `settlements get`'s batch id, `settlements close
 --payment-processor-id`, `pos print-receipt --terminal-id`, `pos reversal
 --original-transaction-id` and `payment-methods set-default --customer-id`.
-So is every list filter whose value names a resource: `transactions list`'s `--source-id`, `--batch-id`, `--customer-id`,
-`--merchant-id` and `--reference-id`, `payment-methods list --customer-id`,
+So is every list filter whose value names a resource: `transactions list`'s `--source-id`, `--batch-id`, `--customer-id`
+and `--reference-id`, `payment-methods list --customer-id`,
 `pos list --terminal-id`, `terminals list --serial-number`,
 `applications list --application-id`, and each repeat of
 `settlements list`'s `--batch-ids` and `--processor-ids`. An empty one is a
@@ -495,6 +495,15 @@ flute2 transactions credit [OPTIONS] --amount <AMOUNT> --payment-processor-id <P
   `--discount-amount` with `--discount-rate`; `pos create` and `tip-adjust`
   refuse the tip pair. Both flags given is refused whatever their values: the
   API rejects a request that carries both fields, zero included.
+- **`calculate-amount` takes tax as `--tax-mode` plus exactly one of
+  `--tax-rate` or `--tax-amount`**, or none of the three. Any other combination
+  is refused before the wire: `client`, exit 3, nothing sent. Each payment
+  method in the answer reports the `taxAmount` and `taxRate` it applied.
+- **A transaction reports two fields the summary does not show**, in
+  `--output json`: `refundDetails.isFullyRefunded`, true once a refund has
+  left nothing refundable, and `extraFields`, the payer's answers to the
+  questions of the payment link or checkout session that produced it, each an
+  `extraFieldId`, `name` and `value`.
 - **The ACH actions answer with a `referenceId` the API assigned.** `ach-hold`,
   `ach-release` and a `reversal` of an ACH transaction each replace the
   merchant reference the transaction was created with, so
@@ -616,6 +625,9 @@ flute2 payment-links share [OPTIONS] --share-by <SHARE_BY> --recipient <RECIPIEN
   `--tax-amount`.** The server answers a 400 naming `taxMode` for any other combination, so the
   CLI does not check the pairing. `--tax-rate` is a percentage; `--tax-amount`
   is a plain amount. `payment-sessions create` takes the same three flags.
+- **`create` and `update` have no flag for `extraFields`**, the questions the
+  hosted page asks the payer. A link's reads return them under
+  `--output json`.
 - **`--mode payment|payment-and-save` is `create` only**; `update` rejects it.
 - `--metadata key=value` is repeatable and splits on the first `=`. On
   `update` the pairs are **merged into the stored map**: a named key is added
@@ -922,10 +934,10 @@ non-zero with the usual failure envelope instead.
 
 ## Pagination
 
-`--page-index` is **0-based**, mirroring the API's own `pageIndex`, and
-`--page-size` is bounded 1–100. Both are **omitted entirely when absent**, so
-the server's defaults govern; an out-of-range page size is refused locally,
-spending no round trip.
+`--page-index` is **0-based**, mirroring the API's own `pageIndex`, and at
+most 100000; `--page-size` is bounded 1–100. Both are **omitted entirely when
+absent**, so the server's defaults govern; an out-of-range page index or page
+size is refused locally, spending no round trip.
 
 `--all` follows `pageInfo.hasMore` until the collection is exhausted. It stops
 when `hasMore` is absent or false, or when a page returns no items — it never

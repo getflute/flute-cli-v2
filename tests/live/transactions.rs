@@ -547,6 +547,36 @@ fn live_calculate_amount() {
     );
 }
 
+/// Tax is `--tax-mode` with exactly one of `--tax-rate` or `--tax-amount`.
+/// Each of the four pairings is accepted and reported back per method.
+#[test]
+#[ignore = "live sandbox; opt in with --ignored"]
+fn live_calculate_amount_with_tax() {
+    account(Merchant);
+    for (mode, flag, value) in [
+        ("exclusive", "--tax-rate", "8.25"),
+        ("inclusive", "--tax-rate", "8.25"),
+        ("exclusive", "--tax-amount", "8.25"),
+        ("inclusive", "--tax-amount", "8.25"),
+    ] {
+        let v = json(&[
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "100.00",
+            "--pricing-type",
+            "card",
+            "--tax-mode",
+            mode,
+            flag,
+            value,
+        ]);
+        let card = &v["data"]["creditCard"];
+        assert!(card["taxAmount"].is_number(), "{mode} {flag}: {v}");
+        assert!(card["taxRate"].is_number(), "{mode} {flag}: {v}");
+    }
+}
+
 /// 200 with no body, so the confirmation comes from the request.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]

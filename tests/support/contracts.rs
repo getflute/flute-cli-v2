@@ -262,7 +262,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -528,7 +528,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -560,7 +560,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -800,7 +800,15 @@ pub static CONTRACTS: &[Contract] = &[
                     "transactionId": "90d084d6-55b8-4fb8-b658-861534d07f9a",
                     "transactionStatus": "Captured",
                     "processedAmount": amount("10.50"),
-                    "currencyCode": "USD"}))),
+                    "currencyCode": "USD",
+                    "refundDetails": {
+                        "refundedAmount": amount("0"),
+                        "availableRefundAmount": amount("10.50"),
+                        "isFullyRefunded": false},
+                    "extraFields": [{
+                        "extraFieldId": "5e7a9c1b-3d2f-4b8e-a6c4-0f9e8d7c6b5a",
+                        "name": "Invoice number",
+                        "value": "INV-1001"}]}))),
             },
             live: Live::Test("live_card_sale_auto_capture"),
         }],
@@ -853,10 +861,6 @@ pub static CONTRACTS: &[Contract] = &[
                             (
                                 "customerId".into(),
                                 "588f57a5-fe6a-4844-851e-e98914e81980".into(),
-                            ),
-                            (
-                                "merchantId".into(),
-                                "8db2ff47-b143-4adb-ab58-a11111111111".into(),
                             ),
                             ("minAmount".into(), "1.00".into()),
                             ("maxAmount".into(), "999.99".into()),
@@ -1141,20 +1145,21 @@ pub static CONTRACTS: &[Contract] = &[
         operation_id: "flute-v2-post-transactions-calculate-amount",
         route: "POST /v2/transactions/calculate-amount",
         mapping: Mapping::Command("transactions calculate-amount"),
-        variants: &[Variant {
-            name: "default",
-            exchange: || Exchange {
-                request: RequestFixture {
-                    body: Some(json!({
+        variants: &[
+            Variant {
+                name: "default",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
                         "baseAmount": amount("100.00"),
                         "currencyCode": "USD",
                         "pricingType": "Card",
                         "tipAmount": amount("15.00"),
                         "discountAmount": amount("5.00"),
                         "surchargeRate": amount("0.0300")})),
-                    ..req("POST", "/v2/transactions/calculate-amount")
-                },
-                response: ok(Some(json!({
+                        ..req("POST", "/v2/transactions/calculate-amount")
+                    },
+                    response: ok(Some(json!({
                     "currencyCode": "USD",
                     "zeroCostProcessingOption": "Surcharge",
                     "pricingType": "Card",
@@ -1163,9 +1168,35 @@ pub static CONTRACTS: &[Contract] = &[
                         "surchargeAmount": amount("3.50"),
                         "tipAmount": amount("15.00"),
                         "totalAmount": amount("118.50")}}))),
+                },
+                live: Live::Test("live_calculate_amount"),
             },
-            live: Live::Test("live_calculate_amount"),
-        }],
+            Variant {
+                // Tax is `taxMode` with exactly one of `taxRate` or `taxAmount`;
+                // each method in the answer reports the tax it applied.
+                name: "tax",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                        "baseAmount": amount("100.00"),
+                        "taxMode": "Exclusive",
+                        "taxRate": amount("8.25")})),
+                        ..req("POST", "/v2/transactions/calculate-amount")
+                    },
+                    response: ok(Some(json!({
+                    "currencyCode": "USD",
+                    "zeroCostProcessingOption": "Surcharge",
+                    "zeroCostProcessingRate": amount("3.5"),
+                    "pricingType": "Card",
+                    "creditCard": {
+                        "baseAmount": amount("100.00"),
+                        "taxRate": amount("8.25"),
+                        "taxAmount": amount("8.25"),
+                        "totalAmount": amount("108.25")}}))),
+                },
+                live: Live::Test("live_calculate_amount_with_tax"),
+            },
+        ],
     },
     Contract {
         operation_id: "flute-v2-post-transactions-credit",
@@ -1584,7 +1615,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -2852,16 +2883,6 @@ pub static CONTRACTS: &[Contract] = &[
             },
             live: Live::Test("live_user_schedule_as_and_split_profiles_needs_configured_user"),
         }],
-    },
-    Contract {
-        operation_id: "flute-v2-post-transactions-reversal",
-        route: "POST /v2/transactions/reversal",
-        mapping: Mapping::Excluded(
-            "the reference documents a reversal with no transaction in its path; \
-             the API serves POST /v2/transactions/{transactionId}/reversal, which \
-             `transactions reversal` calls, and answers this route 405",
-        ),
-        variants: &[],
     },
     Contract {
         operation_id: "get-oauth-token",

@@ -755,7 +755,7 @@ async fn pos_print_receipt_confirms_from_the_request() {
 }
 
 /// The one confirmation POS prints says what happened, in a sentence. The API
-/// answers a print request with an empty 200 whether or not paper comes out,
+/// answers a print request with an empty 204 whether or not paper comes out,
 /// so the sentence claims delivery to the terminal and no more. A cancel has
 /// no confirmation: it answers with the transaction itself and prints that.
 #[tokio::test]

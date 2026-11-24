@@ -201,7 +201,7 @@ fn live_payment_method_update_name() {
 }
 
 /// `set-default` takes a **required `customerId` query parameter** and
-/// answers 200 with no body — both easy to miss, and both fail conformance
+/// answers 204 with no body — both easy to miss, and both fail conformance
 /// if missed.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]

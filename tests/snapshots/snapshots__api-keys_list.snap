@@ -1,6 +1,5 @@
 ---
 source: tests/snapshots.rs
-assertion_line: 98
 expression: help_for(&args)
 ---
 List the API keys of the merchants the partner account manages (GET /v2/partner/api-keys). Revoked keys are not listed
@@ -8,7 +7,7 @@ List the API keys of the merchants the partner account manages (GET /v2/partner/
 Usage: flute2 api-keys list [OPTIONS]
 
 Options:
-      --page-index <PAGE_INDEX>    Page number to fetch. Zero-based
+      --page-index <PAGE_INDEX>    Page number to fetch. Zero-based, at most 100000
       --page-size <PAGE_SIZE>      Maximum results per page (1-100). Omit it to use the server's default
       --all                        Fetch every page until the collection is exhausted
       --merchant-id <MERCHANT_ID>  List only this merchant's keys. Omit for every merchant's

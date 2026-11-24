@@ -117,7 +117,8 @@ fn application_file_rows() -> Vec<Row> {
 
 /// Why a Checkout session's questions have no flag.
 const EXTRA_FIELDS: &str = "the questions a hosted page asks are an array of objects, \
-    each a name, a description and a required flag, which no flag spells";
+    each a name, a description and a required flag, and on a payment-link update the \
+    id of the question it changes, which no flag spells";
 
 #[rustfmt::skip]
 const ROWS: &[Row] = &[
@@ -158,7 +159,6 @@ const ROWS: &[Row] = &[
     ("flute-v2-get-transactions", "?transactionStatus", Flag("--status")),
     ("flute-v2-get-transactions", "?paymentMethodType", Flag("--payment-method-type")),
     ("flute-v2-get-transactions", "?customerId", Flag("--customer-id")),
-    ("flute-v2-get-transactions", "?merchantId", Flag("--merchant-id")),
     ("flute-v2-get-transactions", "?minAmount", Flag("--min-amount")),
     ("flute-v2-get-transactions", "?maxAmount", Flag("--max-amount")),
     ("flute-v2-get-transactions", "?referenceId", Flag("--reference-id")),
@@ -180,6 +180,9 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-transactions-calculate-amount", "/discountAmount", Flag("--discount-amount")),
     ("flute-v2-post-transactions-calculate-amount", "/discountRate", Flag("--discount-rate")),
     ("flute-v2-post-transactions-calculate-amount", "/surchargeRate", Flag("--surcharge-rate")),
+    ("flute-v2-post-transactions-calculate-amount", "/taxAmount", Flag("--tax-amount")),
+    ("flute-v2-post-transactions-calculate-amount", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-post-transactions-calculate-amount", "/taxMode", Flag("--tax-mode")),
     ("flute-v2-get-payment-methods", "?pageIndex", Flag("--page-index")),
     ("flute-v2-get-payment-methods", "?pageSize", Flag("--page-size")),
     ("flute-v2-get-payment-methods", "?sortOrder", Flag("--asc/--desc")),
@@ -341,11 +344,18 @@ const ROWS: &[Row] = &[
     ("flute-v2-post-payment-links", "/taxAmount", Flag("--tax-amount")),
     ("flute-v2-post-payment-links", "/taxMode", Flag("--tax-mode")),
     ("flute-v2-post-payment-links", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-post-payment-links", "/extraFields/[]/name", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-post-payment-links", "/extraFields/[]/description", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-post-payment-links", "/extraFields/[]/isRequired", Excluded(EXTRA_FIELDS)),
     ("flute-v2-patch-payment-links-paymentlinkid", "/metadata", Flag("--metadata")),
     ("flute-v2-patch-payment-links-paymentlinkid", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
     ("flute-v2-patch-payment-links-paymentlinkid", "/taxAmount", Flag("--tax-amount")),
     ("flute-v2-patch-payment-links-paymentlinkid", "/taxMode", Flag("--tax-mode")),
     ("flute-v2-patch-payment-links-paymentlinkid", "/taxRate", Flag("--tax-rate")),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/extraFields/[]/extraFieldId", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/extraFields/[]/name", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/extraFields/[]/description", Excluded(EXTRA_FIELDS)),
+    ("flute-v2-patch-payment-links-paymentlinkid", "/extraFields/[]/isRequired", Excluded(EXTRA_FIELDS)),
     ("flute-v2-post-payment-sessions-checkout", "/paymentMethods/ach/fasterProcessing", Flag("--ach-faster-processing")),
     ("flute-v2-post-payment-sessions-checkout", "/taxAmount", Flag("--tax-amount")),
     ("flute-v2-post-payment-sessions-checkout", "/taxMode", Flag("--tax-mode")),

@@ -8,7 +8,7 @@ Usage: flute2 transactions list [OPTIONS]
 
 Options:
       --page-index <PAGE_INDEX>
-          Page number to fetch. Zero-based
+          Page number to fetch. Zero-based, at most 100000
       --page-size <PAGE_SIZE>
           Maximum results per page (1-100). Omit it to use the server's default
       --all
@@ -35,8 +35,6 @@ Options:
           Filter by payment method type
       --customer-id <CUSTOMER_ID>
           Filter by customer UUID
-      --merchant-id <MERCHANT_ID>
-          Filter by merchant UUID
       --min-amount <MIN_AMOUNT>
           Filter results at or above this amount
       --max-amount <MAX_AMOUNT>

@@ -1154,8 +1154,6 @@ async fn transaction_list_every_filter_exchange_matches_the_contract() {
             "Card",
             "--customer-id",
             "588f57a5-fe6a-4844-851e-e98914e81980",
-            "--merchant-id",
-            "8db2ff47-b143-4adb-ab58-a11111111111",
             "--min-amount",
             "1.00",
             "--max-amount",
@@ -1408,6 +1406,31 @@ async fn transaction_calculate_amount_exchange_matches_the_contract() {
             "5.00",
             "--surcharge-rate",
             "0.0300",
+        ])
+        .assert()
+        .success();
+    support::assert_exchange_observed(&server, &ex).await;
+}
+
+#[tokio::test]
+async fn transaction_calculate_amount_tax_exchange_matches_the_contract() {
+    let server = support::mock_with_token().await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-transactions-calculate-amount",
+        "tax",
+    )
+    .await;
+    support::bin(&server)
+        .args([
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "100.00",
+            "--tax-mode",
+            "exclusive",
+            "--tax-rate",
+            "8.25",
         ])
         .assert()
         .success();

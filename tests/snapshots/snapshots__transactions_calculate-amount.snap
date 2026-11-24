@@ -23,6 +23,12 @@ Options:
           Discount rate as a percentage, e.g. `10` for 10%
       --surcharge-rate <SURCHARGE_RATE>
           Surcharge rate as a percentage, e.g. `3.5` for 3.5%
+      --tax-amount <TAX_AMOUNT>
+          Tax as a plain amount, e.g. `1.00`. Needs `--tax-mode`, and excludes `--tax-rate`
+      --tax-rate <TAX_RATE>
+          Tax as a percentage, e.g. `8.25` for 8.25%. Needs `--tax-mode`, and excludes `--tax-amount`
+      --tax-mode <TAX_MODE>
+          Whether the tax is added to the amount (`exclusive`) or included in it (`inclusive`). Needs exactly one of `--tax-rate` or `--tax-amount` [possible values: exclusive, inclusive]
   -h, --help
           Print help
 

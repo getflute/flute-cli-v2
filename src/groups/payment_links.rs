@@ -1,10 +1,10 @@
 //! `payment-links`: create, get, list, update, delete, share.
 //!
-//! Two things here are unlike the rest of the API. `delete` and `share` answer
-//! **204** where every other write answers 200, so there is no body to parse
-//! on either. And `update` is documented as an RFC 7396 merge patch, where an
-//! explicit `null` clears a clearable field — a capability an omitted key
-//! cannot express, and the reason an empty value is spelt the way it is.
+//! Two things here shape the commands. `delete` and `share` answer **204**, so
+//! there is no body to parse on either. And `update` is documented as an RFC
+//! 7396 merge patch, where an explicit `null` clears a clearable field — a
+//! capability an omitted key cannot express, and the reason an empty value is
+//! spelt the way it is.
 
 use crate::Ctx;
 use crate::api::ApiPath;
