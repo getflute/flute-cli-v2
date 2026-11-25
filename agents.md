@@ -219,8 +219,9 @@ was deleted; `quiet` prints the identifier, as it does on success. A caller
 that must know the resource existed reads `found`.
 
 **The cancels are not in this rule.** A cancelled `pos` transaction or payment
-session still exists, and a second cancel without an idempotency key answers
-400, exit 3. A repeat with the key the first cancel carried returns the first
+session still exists. A second `payment-sessions cancel` without an
+idempotency key answers 409, exit 1, and a second `pos cancel` answers 400,
+exit 3. A repeat with the key the first cancel carried returns the first
 result instead — observed on the sandbox for `payment-sessions cancel`;
 `pos cancel` was not exercised. See [Idempotency](#idempotency). The only 404
 a cancel meets is an id the server never had, which is exit 4 like any other
@@ -695,7 +696,7 @@ flute2 payment-sessions cancel [OPTIONS] <PAYMENT_SESSION_ID>
 - `--metadata key=value` is repeatable and splits on the **first** `=`, so a URL
   or a query string survives as a value.
 - `cancel` requires `--yes`. A second cancel without an idempotency key is a
-  400, exit 3; one with the key the first cancel carried returns the first
+  409, exit 1; one with the key the first cancel carried returns the first
   result. A 404 is exit 4.
 
 ### `pos`
@@ -1034,7 +1035,7 @@ value is refused — exit 3, nothing sent — whatever else the update carries.
 
 | Safe to retry | Not safe to retry |
 |---|---|
-| every `get`, `list`, `status` and `inspect` | a keyed write sent without `--idempotency-key` — a repeat `pos cancel` or `payment-sessions cancel` answers 400, exit 3; reconcile with `get` |
+| every `get`, `list`, `status` and `inspect` | a keyed write sent without `--idempotency-key` — a repeat `pos cancel` answers 400, exit 3, and a repeat `payment-sessions cancel` 409, exit 1; reconcile with `get` |
 | `customers delete`, `payment-methods delete`, `payment-links delete`, `api-keys revoke` — a repeat 404 is exit 0 with `found: false` | `customers create`, `payment-methods add-card`, `payment-methods add-ach`, `api-keys create` — they take no key |
 | a keyed write re-sent with the same `--idempotency-key` and the same arguments — the cancels included | |
 

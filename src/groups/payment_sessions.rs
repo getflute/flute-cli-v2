@@ -12,7 +12,7 @@
 //! worse message.
 //!
 //! `cancel` is the one destructive verb in the API that is neither a delete
-//! nor a revoke, and it is not idempotent: a repeat is a 400 and an unknown id
+//! nor a revoke, and it is not idempotent: a repeat is a 409 and an unknown id
 //! is a 404, exit 4.
 
 use crate::Ctx;
@@ -439,7 +439,7 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
             idempotency,
             ..
         } => {
-            // A cancelled session still exists and refuses a repeat with a 400,
+            // A cancelled session still exists and refuses a repeat with a 409,
             // so a 404 is an id the server never had: plain not-found.
             let resp = ctx
                 .api

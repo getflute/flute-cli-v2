@@ -150,18 +150,18 @@ fn live_payment_session_with_no_amount_is_flexible() {
         .success();
 }
 
-/// **A second cancel is a 400, not a 404 — so the idempotent rule does not
+/// **A second cancel is a 409, not a 404 — so the idempotent rule does not
 /// reach this verb.**
 ///
 /// `payment-sessions cancel` stands apart from the deletes and revokes, where
 /// a repeat is success because the caller's intent already holds. A cancelled
 /// session answers
-/// `Payment Session can be canceled only in Created status`, which is a
-/// validation failure, exit 3.
+/// `Payment session can only be cancelled in Created status`, a conflict with
+/// the session's state. Like every 409 it exits 1, through the general arm.
 ///
 /// The CLI's 404-to-success mapping stays, because a genuinely missing session
 /// is still a 404 and still success. It simply never fires for a double
-/// cancel, and mapping this 400 to success instead would hide a real state
+/// cancel, and mapping this 409 to success instead would hide a real state
 /// error behind a rule written for a different one.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
@@ -188,7 +188,8 @@ fn live_payment_session_cancel_twice_reports_the_second_as_a_state_error() {
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
         .assert()
-        .code(3)
+        .code(1)
+        .stderr(predicates::str::contains("409"))
         .stderr(predicates::str::contains("Created status"));
 }
 
