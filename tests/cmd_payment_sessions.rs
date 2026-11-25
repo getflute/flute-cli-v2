@@ -27,14 +27,15 @@ async fn payment_session_flexible_exchange_matches_the_contract() {
     support::assert_exchange_observed(&server, &ex).await;
 }
 
-/// A vault-only session's amount must be **zero**, not absent: absent means
-/// flexible, which a session that takes no payment cannot be.
+/// A vault-only session is created as an Elements session when no `--type`
+/// is given, and its amount is **zero**, not absent: absent means flexible,
+/// which a session that takes no payment cannot be.
 #[tokio::test]
 async fn payment_session_vault_only_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-sessions-checkout",
+        "flute-v2-post-payment-sessions-elements",
         "vault only",
     )
     .await;
@@ -310,6 +311,33 @@ async fn a_zero_amount_on_a_paying_session_is_refused() {
         .assert()
         .code(3)
         .stderr(predicate::str::contains("Omit"));
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+    );
+}
+
+/// Checkout refuses `SaveMethod`, so `--type checkout` with
+/// `--mode save-method` is refused before the wire, naming the way out.
+#[tokio::test]
+async fn a_vault_only_checkout_session_is_refused_before_the_wire() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args([
+            "payment-sessions",
+            "create",
+            "--type",
+            "checkout",
+            "--mode",
+            "save-method",
+        ])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("--type elements"));
     assert!(
         server
             .received_requests()

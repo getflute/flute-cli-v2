@@ -104,7 +104,8 @@ fn live_payment_session_elements_has_no_checkout_url() {
 /// three mutually exclusive rules OpenAPI cannot express: greater than zero
 /// for `Payment` and `PaymentAndSave`, exactly zero for `SaveMethod`, and
 /// null for a flexible-amount session. A vault-only session is where the CLI
-/// fills the amount in rather than leaving it null.
+/// fills the amount in rather than leaving it null, and with no `--type` it is
+/// an Elements session, because Checkout refuses `SaveMethod`.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_payment_session_vault_only_sends_a_zero_amount() {
@@ -117,6 +118,10 @@ fn live_payment_session_vault_only_sends_a_zero_amount() {
         "--customer-handling",
         "create-customer",
     ]);
+    assert_eq!(
+        created["data"]["paymentSessionType"], "Elements",
+        "{created}"
+    );
     let id = created["data"]["paymentSessionId"]
         .as_str()
         .unwrap()

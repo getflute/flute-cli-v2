@@ -2328,22 +2328,6 @@ pub static CONTRACTS: &[Contract] = &[
                 live: Live::Test("live_payment_session_with_no_amount_is_flexible"),
             },
             Variant {
-                // A vault-only session, where the documented rule is that the
-                // amount must be **exactly zero** rather than absent.
-                name: "vault only",
-                exchange: || Exchange {
-                    request: RequestFixture {
-                        body: Some(json!({
-                            "paymentSessionMode": "SaveMethod",
-                            "baseAmount": amount("0"),
-                            "customerHandling": "CreateCustomer"})),
-                        ..req("POST", "/v2/payment-sessions/checkout")
-                    },
-                    response: ok(Some(session("Checkout", "SaveMethod", Some("0")))),
-                },
-                live: Live::Test("live_payment_session_vault_only_sends_a_zero_amount"),
-            },
-            Variant {
                 name: "fully specified",
                 exchange: || Exchange {
                     request: RequestFixture {
@@ -2405,19 +2389,38 @@ pub static CONTRACTS: &[Contract] = &[
         operation_id: "flute-v2-post-payment-sessions-elements",
         route: "POST /v2/payment-sessions/elements",
         mapping: Mapping::Command("payment-sessions create"),
-        variants: &[Variant {
-            name: "default",
-            exchange: || Exchange {
-                request: RequestFixture {
-                    body: Some(json!({
-                        "baseAmount": amount("20.00"),
-                        "referenceId": "ORDER-10002"})),
-                    ..req("POST", "/v2/payment-sessions/elements")
+        variants: &[
+            Variant {
+                name: "default",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                            "baseAmount": amount("20.00"),
+                            "referenceId": "ORDER-10002"})),
+                        ..req("POST", "/v2/payment-sessions/elements")
+                    },
+                    response: ok(Some(session("Elements", "Payment", Some("20.00")))),
                 },
-                response: ok(Some(session("Elements", "Payment", Some("20.00")))),
+                live: Live::Test("live_payment_session_elements_has_no_checkout_url"),
             },
-            live: Live::Test("live_payment_session_elements_has_no_checkout_url"),
-        }],
+            Variant {
+                // A vault-only session is an Elements session: Checkout
+                // refuses `SaveMethod`. Its amount is **exactly zero** rather
+                // than absent.
+                name: "vault only",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                            "paymentSessionMode": "SaveMethod",
+                            "baseAmount": amount("0"),
+                            "customerHandling": "CreateCustomer"})),
+                        ..req("POST", "/v2/payment-sessions/elements")
+                    },
+                    response: ok(Some(session("Elements", "SaveMethod", Some("0")))),
+                },
+                live: Live::Test("live_payment_session_vault_only_sends_a_zero_amount"),
+            },
+        ],
     },
     Contract {
         operation_id: "flute-v2-get-payment-sessions-paymentsessionid",

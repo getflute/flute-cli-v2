@@ -647,6 +647,22 @@ pub static DIVERGENCES: &[Divergence] = &[
         removal: "published CreateTransactionRequestDto does not require billingAddress",
     },
     Divergence {
+        // `CreateElementsSessionRequestDto.baseAmount` declares
+        // `exclusiveMinimum: 0`, and its own description says a `SaveMethod`
+        // session must send `0`, which the sandbox accepts. The CLI sends
+        // what the description documents, so the bound is dropped from that
+        // one property.
+        name: "the exclusive minimum on an elements session's baseAmount",
+        rule: Rule::RequestFieldConstraint {
+            operations: &["flute-v2-post-payment-sessions-elements"],
+            pointer: "/baseAmount",
+            keywords: &["exclusiveMinimum"],
+        },
+        evidence: "live_payment_session_vault_only_sends_a_zero_amount",
+        removal: "baseAmount on CreateElementsSessionRequestDto permits the zero \
+                  a SaveMethod session sends",
+    },
+    Divergence {
         // The seven writes declare `PageOfGetTransactionResponseDto`, and
         // their examples show `processorResponse` and `amountDetails`; the
         // API answers each with one transaction in the read's shape, the
