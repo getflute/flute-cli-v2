@@ -409,7 +409,7 @@ async fn a_vault_only_session_refuses_checkout_flags_before_the_wire() {
 async fn a_vault_only_create_table_has_no_payment_method_rows() {
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
-        .and(path("/v2/payment-sessions/checkout"))
+        .and(path("/v2/payment-sessions/elements"))
         .respond_with(ResponseTemplate::new(200).set_body_json(
             serde_json::json!({"paymentSessionId": SESSION, "paymentMethods": null}),
         ))

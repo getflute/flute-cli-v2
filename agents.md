@@ -660,12 +660,16 @@ flute2 payment-sessions get [OPTIONS] <PAYMENT_SESSION_ID>
 flute2 payment-sessions cancel [OPTIONS] <PAYMENT_SESSION_ID>
 ```
 
-- **`--type` picks the session: `checkout`, the default, or `elements`.** A
-  checkout session is a page Flute hosts, and its response carries the
-  `checkoutUrl`. An elements session is one the merchant builds into its own
-  page with the Flute Elements SDK, so it has no hosted page:
-  `--return-url` and `--page-name` are refused with `--type elements`, exit 3,
-  nothing sent. Both types read back through the same `get` and `cancel`.
+- **`--type` picks the session: `checkout` or `elements`.** A checkout
+  session is a page Flute hosts, and its response carries the `checkoutUrl`.
+  An elements session is one the merchant builds into its own page with the
+  Flute Elements SDK, so it has no hosted page: `--return-url` and
+  `--page-name` are refused with `--type elements`, exit 3, nothing sent.
+  Without `--type` the session is `checkout`, except with
+  `--mode save-method`: checkout refuses to save a payment method, so a
+  save-method session is `elements`, and `--type checkout` with it is refused,
+  exit 3, nothing sent. Both types read back through the same `get` and
+  `cancel`.
 - The session's id is `paymentSessionId`, on `create` and on `get` alike, so
   `quiet` prints it from either.
 

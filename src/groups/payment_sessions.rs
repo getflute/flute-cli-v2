@@ -2,7 +2,8 @@
 //!
 //! A session is created as a Flute Checkout session, on a page Flute hosts,
 //! or as a Flute Elements session, for a page the merchant builds; `--type`
-//! picks the route. The two request schemas declare **nothing** required, and
+//! picks the route. Checkout refuses `SaveMethod`, so a save-method session
+//! with no `--type` is an Elements session. The two request schemas declare **nothing** required, and
 //! their `baseAmount` carries three mutually exclusive rules that live only in the
 //! description: greater than zero for a paying session, exactly zero for a
 //! vault-only one, and null for a flexible-amount session whose amount is set
@@ -44,10 +45,9 @@ impl SessionMode {
 }
 
 /// Who builds the payment page, which is what picks the create route.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum)]
 pub enum SessionType {
-    /// Flute hosts the page; the response carries its `checkoutUrl` (default).
-    #[default]
+    /// Flute hosts the page; the response carries its `checkoutUrl`.
     Checkout,
     /// The merchant builds the page with the Flute Elements SDK.
     Elements,
@@ -73,7 +73,8 @@ pub enum CustomerHandling {
 #[derive(clap::Subcommand, Debug)]
 pub enum PaymentSessionsCommand {
     /// Create a new payment session (POST /v2/payment-sessions/checkout, or
-    /// /v2/payment-sessions/elements with `--type elements`).
+    /// /v2/payment-sessions/elements with `--type elements` or
+    /// `--mode save-method`).
     Create(CreatePaymentSessionArgs),
     /// Fetch a single payment session by ID
     /// (GET /v2/payment-sessions/{paymentSessionId}).
@@ -98,10 +99,12 @@ pub enum PaymentSessionsCommand {
 
 #[derive(clap::Args, Debug, Default)]
 pub struct CreatePaymentSessionArgs {
-    /// Session type: `checkout` (default), a page Flute hosts, or `elements`,
-    /// a page built with the Flute Elements SDK.
-    #[arg(long = "type", value_enum, default_value_t, value_name = "TYPE")]
-    pub session_type: SessionType,
+    /// Session type: `checkout`, a page Flute hosts, or `elements`, a page
+    /// built with the Flute Elements SDK. Defaults to `elements` for
+    /// `--mode save-method`, which checkout refuses, and to `checkout`
+    /// otherwise.
+    #[arg(long = "type", value_enum, value_name = "TYPE")]
+    pub session_type: Option<SessionType>,
     /// Session mode: `payment` (default), `save-method` or
     /// `payment-and-save`.
     #[arg(long, value_enum)]
@@ -219,9 +222,28 @@ fn resolved_amount(args: &CreatePaymentSessionArgs) -> Result<Option<Decimal>> {
     }
 }
 
+/// The session type `--type` names, or the one `--mode` implies without it.
+///
+/// Checkout answers `SaveMethod` with a 400 naming Elements as the way to
+/// save a payment method, so a save-method session defaults to Elements and an
+/// explicit `--type checkout` is refused here.
+pub fn resolved_type(args: &CreatePaymentSessionArgs) -> Result<SessionType> {
+    let save = args.mode == Some(SessionMode::SaveMethod);
+    match args.session_type {
+        Some(SessionType::Checkout) if save => anyhow::bail!(
+            "a checkout session cannot save a payment method; use --type elements \
+             with --mode save-method, or omit --type"
+        ),
+        Some(t) => Ok(t),
+        None if save => Ok(SessionType::Elements),
+        None => Ok(SessionType::Checkout),
+    }
+}
+
 /// Build the `CreateCheckoutSessionRequestDto` or
-/// `CreateElementsSessionRequestDto` body, as `--type` names.
+/// `CreateElementsSessionRequestDto` body, as [`resolved_type`] names.
 pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Result<Value> {
+    let session_type = resolved_type(args)?;
     let mut body = Map::new();
     if let Some(mode) = args.mode {
         body.insert("paymentSessionMode".into(), serde_json::json!(mode));
@@ -274,7 +296,7 @@ pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Res
     if !args.mode.unwrap_or_default().charges() {
         refuse_checkout_flags(args)?;
     }
-    if args.session_type == SessionType::Elements {
+    if session_type == SessionType::Elements {
         refuse_hosted_page_flags(args)?;
     }
     Ok(Value::Object(body))
@@ -383,7 +405,7 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
                 .api
                 .request_keyed(
                     Method::POST,
-                    args.session_type.route(),
+                    resolved_type(&args)?.route(),
                     Some(body),
                     args.idempotency.key()?,
                 )
@@ -487,7 +509,7 @@ mod tests {
     #[test]
     fn every_create_flag_reaches_the_body_under_its_wire_name() {
         let args = CreatePaymentSessionArgs {
-            session_type: SessionType::Checkout,
+            session_type: Some(SessionType::Checkout),
             mode: Some(SessionMode::PaymentAndSave),
             amount: Some("25.00".parse().unwrap()),
             tip_amount: Some("14.50".parse().unwrap()),
@@ -822,7 +844,31 @@ mod tests {
             SessionType::Elements.route(),
             "/v2/payment-sessions/elements"
         );
-        assert_eq!(SessionType::default(), SessionType::Checkout);
+    }
+
+    /// Checkout refuses `SaveMethod`: without `--type` a save-method session
+    /// is an Elements session, and `--type checkout` with it is refused.
+    #[test]
+    fn a_save_method_session_defaults_to_elements_and_refuses_checkout() {
+        let typed = |session_type, mode| {
+            resolved_type(&CreatePaymentSessionArgs {
+                session_type,
+                mode,
+                ..Default::default()
+            })
+        };
+        use SessionMode::*;
+        use SessionType::*;
+        assert_eq!(typed(None, None).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(Payment)).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(PaymentAndSave)).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(SaveMethod)).unwrap(), Elements);
+        assert_eq!(typed(Some(Elements), Some(SaveMethod)).unwrap(), Elements);
+        assert_eq!(typed(Some(Checkout), Some(Payment)).unwrap(), Checkout);
+        let err = typed(Some(Checkout), Some(SaveMethod))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("--type elements"), "{err}");
     }
 
     /// An Elements session has no hosted page, and the API refuses the
@@ -846,7 +892,7 @@ mod tests {
             ),
         ] {
             let args = CreatePaymentSessionArgs {
-                session_type: SessionType::Elements,
+                session_type: Some(SessionType::Elements),
                 ..args
             };
             let err = build_create_payment_session_body(&args)

@@ -1,21 +1,18 @@
 ---
 source: tests/snapshots.rs
-assertion_line: 98
 expression: help_for(&args)
 ---
-Create a new payment session (POST /v2/payment-sessions/checkout, or /v2/payment-sessions/elements with `--type elements`)
+Create a new payment session (POST /v2/payment-sessions/checkout, or /v2/payment-sessions/elements with `--type elements` or `--mode save-method`)
 
 Usage: flute2 payment-sessions create [OPTIONS]
 
 Options:
       --type <TYPE>
-          Session type: `checkout` (default), a page Flute hosts, or `elements`, a page built with the Flute Elements SDK
+          Session type: `checkout`, a page Flute hosts, or `elements`, a page built with the Flute Elements SDK. Defaults to `elements` for `--mode save-method`, which checkout refuses, and to `checkout` otherwise
 
           Possible values:
-          - checkout: Flute hosts the page; the response carries its `checkoutUrl` (default)
+          - checkout: Flute hosts the page; the response carries its `checkoutUrl`
           - elements: The merchant builds the page with the Flute Elements SDK
-          
-          [default: checkout]
 
       --mode <MODE>
           Session mode: `payment` (default), `save-method` or `payment-and-save`
