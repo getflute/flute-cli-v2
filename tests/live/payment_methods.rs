@@ -58,6 +58,8 @@ fn live_payment_method_add_ach_business() {
         "checking",
         "--account-holder-type",
         "business",
+        "--tax-id",
+        "12-3456789",
         "--company-name",
         "Analytical Engines",
         "--name",

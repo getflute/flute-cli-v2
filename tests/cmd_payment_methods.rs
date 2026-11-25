@@ -390,7 +390,8 @@ async fn ach_enums_reach_the_wire_capitalised() {
             "accountRoutingNumber": "021000021",
             "accountNumber": "123456789",
             "accountHolderType": "Business",
-            "accountType": "Savings"})))
+            "accountType": "Savings",
+            "taxId": "12-3456789"})))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
         .mount(&server)
         .await;
@@ -407,11 +408,47 @@ async fn ach_enums_reach_the_wire_capitalised() {
             "business",
             "--account-type",
             "savings",
+            "--tax-id",
+            "12-3456789",
             "--name",
             "Savings",
         ])
         .assert()
         .success();
+}
+
+/// `taxId` is required when `accountHolderType` is `Business`, a rule only
+/// its description carries, so a business account without `--tax-id` is
+/// refused before the wire.
+#[tokio::test]
+async fn a_business_ach_account_without_a_tax_id_is_refused_before_the_wire() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args([
+            "payment-methods",
+            "add-ach",
+            "--account",
+            "123456789",
+            "--routing",
+            "021000021",
+            "--account-holder-type",
+            "business",
+            "--company-name",
+            "Analytical Engines",
+            "--name",
+            "Business Checking",
+        ])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("--tax-id"));
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+    );
 }
 
 /// The security code and the label are required by the schema, so a card
