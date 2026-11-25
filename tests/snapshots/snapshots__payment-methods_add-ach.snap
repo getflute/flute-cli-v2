@@ -1,6 +1,5 @@
 ---
 source: tests/snapshots.rs
-assertion_line: 98
 expression: help_for(&args)
 ---
 Vault an ACH account (POST /v2/payment-methods/ach)
@@ -17,7 +16,7 @@ Options:
       --account-holder-type <ACCOUNT_HOLDER_TYPE>
           Account holder type: `business` or `personal` (required) [possible values: business, personal]
       --tax-id <TAX_ID>
-          Tax ID (optional)
+          Tax ID: an EIN, SSN or ITIN. Required for a business account
       --customer-id <CUSTOMER_ID>
           Customer UUID to vault the account against
       --name <PAYMENT_METHOD_NAME>

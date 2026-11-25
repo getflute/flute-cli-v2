@@ -171,7 +171,7 @@ pub struct AddAchArgs {
         value_name = "ACCOUNT_HOLDER_TYPE"
     )]
     pub account_holder_type: AccountHolderType,
-    /// Tax ID (optional).
+    /// Tax ID: an EIN, SSN or ITIN. Required for a business account.
     #[arg(long, id = "pm_tax_id", value_name = "TAX_ID")]
     pub tax_id: Option<String>,
     /// Customer UUID to vault the account against.
@@ -258,7 +258,8 @@ pub fn build_add_card_body(args: &AddCardArgs) -> Result<Value> {
 /// Build the `CreateAchPaymentMethodRequestDto` body.
 ///
 /// Five fields are required by schema, and the two enums are capitalised on
-/// the wire.
+/// the wire. `taxId` is required for a business account, a rule only its
+/// description carries.
 pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
     for (flag, value) in [
         ("--account", &args.account_number),
@@ -268,6 +269,11 @@ pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
         if value.trim().is_empty() {
             anyhow::bail!("{flag} is required");
         }
+    }
+    if args.account_holder_type == AccountHolderType::Business
+        && args.tax_id.as_deref().is_none_or(|t| t.trim().is_empty())
+    {
+        anyhow::bail!("a business ACH account needs --tax-id (an EIN, SSN or ITIN)");
     }
     let mut body = Map::new();
     body.insert(

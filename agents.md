@@ -601,6 +601,10 @@ flute2 payment-methods set-default [OPTIONS] --customer-id <CUSTOMER_ID> <PAYMEN
 - `add-ach --company-name` is not stored when `--customer-id` is given: a
   business account reads the company from the customer, and a customer
   without one is a 400, exit 3.
+- **`add-ach --account-holder-type business` requires `--tax-id`** (an EIN,
+  SSN or ITIN). The schema marks `taxId` optional and its description
+  requires it for a business account, so one without it is refused before the
+  wire, exit 3.
 - `delete` requires `--yes`.
 
 ### `payment-links`
