@@ -205,7 +205,8 @@ fn live_saved_ach_debit_for_a_customer_needs_no_billing_address() {
 
 /// Level 2 and level 3 data, plus the extra amounts. v2 declares seventeen of
 /// these fields, and nothing but a live call says the API accepts them
-/// together.
+/// together. `--pricing-type` is left out: the API accepts it only from a
+/// Dual Pricing merchant, and the sandbox merchant is not one.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_card_sale_with_level_three_data() {
@@ -244,8 +245,6 @@ fn live_card_sale_with_level_three_data() {
         "4.99",
         "--l3-product",
         "productName=Widget,productCode=W-1,unitPrice=9.99,quantity=2",
-        "--pricing-type",
-        "card",
         "--customer-initiated",
         "--reference-id",
         &unique_reference_id(),
