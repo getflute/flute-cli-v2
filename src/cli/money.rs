@@ -48,6 +48,24 @@ pub fn parse_rate_patch(raw: &str) -> Result<PatchNumber> {
     parse_rate(raw).map(PatchNumber::Set)
 }
 
+/// A tax rate, the percentage `TaxRateRequest` takes: 0 to 100 with up to
+/// three decimal places.
+pub fn parse_tax_rate(raw: &str) -> Result<Decimal> {
+    let rate = parse_decimal(raw, "tax rate", 3)?;
+    if rate > Decimal::ONE_HUNDRED {
+        bail!("tax rate must be at most 100: {raw}");
+    }
+    Ok(rate)
+}
+
+/// A tax rate, or the blank value that clears it.
+pub fn parse_tax_rate_patch(raw: &str) -> Result<PatchNumber> {
+    if crate::cli::common::blank(raw) {
+        return Ok(PatchNumber::Clear);
+    }
+    parse_tax_rate(raw).map(PatchNumber::Set)
+}
+
 /// Digits with at most one `.`, after an optional leading `-` that the caller
 /// refuses by its own rule. `Decimal`'s parser reads `_` as a digit
 /// separator, so `10_00` is a thousand to it.

@@ -18,7 +18,7 @@
 use crate::Ctx;
 use crate::api::ApiPath;
 use crate::cli::common::{self, TaxMode};
-use crate::cli::money::{self, parse_amount, parse_rate, to_amount_number};
+use crate::cli::money::{self, parse_amount, parse_tax_rate, to_amount_number};
 use crate::cli::render::{self, Cell, Column, Resource};
 use anyhow::Result;
 use reqwest::Method;
@@ -178,7 +178,7 @@ pub struct CreatePaymentSessionArgs {
     pub tax_amount: Option<Decimal>,
     /// Tax as a percentage, e.g. `8.5` for 8.5%. The API requires `--tax-mode`
     /// with exactly one of `--tax-rate` or `--tax-amount`.
-    #[arg(long, id = "session_tax_rate", value_parser = parse_rate,
+    #[arg(long, id = "session_tax_rate", value_parser = parse_tax_rate,
           value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<Decimal>,
     /// Whether the tax is added to the amount (`exclusive`) or included in it

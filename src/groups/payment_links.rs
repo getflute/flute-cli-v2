@@ -10,7 +10,7 @@ use crate::Ctx;
 use crate::api::ApiPath;
 use crate::cli::common::{self, PaginationArgs, TaxMode};
 use crate::cli::money::{
-    self, PatchNumber, parse_amount, parse_amount_patch, parse_rate, parse_rate_patch,
+    self, PatchNumber, parse_amount, parse_amount_patch, parse_tax_rate, parse_tax_rate_patch,
     to_amount_number,
 };
 use crate::cli::render::{self, Cell, Column, Resource};
@@ -240,7 +240,7 @@ pub struct CreatePaymentLinkArgs {
     pub tax_amount: Option<Decimal>,
     /// Tax as a percentage, e.g. `8.5` for 8.5%. The API requires `--tax-mode`
     /// with exactly one of `--tax-rate` or `--tax-amount`.
-    #[arg(long, value_parser = parse_rate, value_name = "TAX_RATE", allow_negative_numbers = true)]
+    #[arg(long, value_parser = parse_tax_rate, value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<Decimal>,
     /// Whether the tax is added to the amount (`exclusive`) or included in it
     /// (`inclusive`). Sent with exactly one of `--tax-rate` or `--tax-amount`.
@@ -333,7 +333,7 @@ pub struct UpdatePaymentLinkArgs {
           value_name = "TAX_AMOUNT", allow_negative_numbers = true)]
     pub tax_amount: Option<PatchNumber>,
     /// New tax as a percentage, e.g. `8.5` for 8.5%. Sent with `--tax-mode`.
-    #[arg(long, value_parser = parse_rate_patch, id = "update_link_tax_rate",
+    #[arg(long, value_parser = parse_tax_rate_patch, id = "update_link_tax_rate",
           value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<PatchNumber>,
     /// New tax mode, `exclusive` or `inclusive`. Sent with exactly one of

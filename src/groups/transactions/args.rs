@@ -5,7 +5,7 @@ use crate::cli::address::{BillingArgs, ShippingArgs};
 use crate::cli::common::{
     AccountHolderType, AccountType, CaptureMethod, PaginationArgs, PricingType, TaxMode,
 };
-use crate::cli::money::{parse_amount, parse_rate};
+use crate::cli::money::{self, parse_amount, parse_rate};
 use rust_decimal::Decimal;
 
 /// Which container a saved `--payment-method-id` belongs in.
@@ -344,7 +344,7 @@ pub struct CalculateAmountArgs {
     pub tax_amount: Option<Decimal>,
     /// Tax as a percentage, e.g. `8.25` for 8.25%. Needs `--tax-mode`, and
     /// excludes `--tax-amount`.
-    #[arg(long, value_parser = parse_rate, id = "calc_tax_rate", value_name = "TAX_RATE", allow_negative_numbers = true)]
+    #[arg(long, value_parser = money::parse_tax_rate, id = "calc_tax_rate", value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<Decimal>,
     /// Whether the tax is added to the amount (`exclusive`) or included in it
     /// (`inclusive`). Needs exactly one of `--tax-rate` or `--tax-amount`.
