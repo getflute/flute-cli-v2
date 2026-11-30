@@ -147,3 +147,92 @@ fn the_readme_names_every_release_target() {
         );
     }
 }
+
+/// Each command in agents.md's Common intents table is one an agent copies
+/// whole, so it has to carry every argument its command requires. A
+/// placeholder (`<id>`, `…`) stands in for a value; an optional `[…]` part is
+/// left out.
+#[test]
+fn every_common_intent_carries_its_required_arguments() {
+    use clap::Parser;
+    let agents =
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/agents.md")).unwrap();
+    let table = agents
+        .split("| Intent | Command |")
+        .nth(1)
+        .expect("agents.md has a Common intents table");
+    let rows: Vec<&str> = table
+        .lines()
+        .skip(2)
+        .take_while(|l| l.starts_with('|'))
+        .collect();
+    assert!(rows.len() > 5, "the table was not found: {rows:?}");
+
+    let mut checked = 0;
+    let mut missing = Vec::new();
+    for row in rows {
+        let command_cell = row.split('|').nth(2).unwrap_or_default();
+        for span in command_cell.split('`').skip(1).step_by(2) {
+            let span = span.trim_start_matches("flute2 ").trim_start_matches("… ");
+            let words = placeholders_filled(span);
+            if words
+                .first()
+                .is_none_or(|w| w.starts_with('-') && w != "--output")
+            {
+                continue;
+            }
+            let mut argv = vec!["flute2".to_string()];
+            argv.extend(words);
+            checked += 1;
+            if let Err(e) = flute_cli2::cli::Cli::try_parse_from(&argv) {
+                use clap::error::ErrorKind::*;
+                if matches!(
+                    e.kind(),
+                    MissingRequiredArgument | InvalidSubcommand | UnknownArgument
+                ) {
+                    missing.push(format!("{span}\n{e}"));
+                }
+            }
+        }
+    }
+    assert!(checked > 5, "no commands were checked");
+    assert!(missing.is_empty(), "{}", missing.join("\n\n"));
+}
+
+/// The words of a documented command with each placeholder replaced by a
+/// value that parses and each optional `[…]` part removed.
+fn placeholders_filled(span: &str) -> Vec<String> {
+    let mut out = String::new();
+    let mut depth = 0;
+    for c in span.chars() {
+        match c {
+            '[' => depth += 1,
+            ']' => depth -= 1,
+            _ if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let mut words = Vec::new();
+    let mut rest = out.as_str();
+    while let Some(start) = rest.find(|c: char| !c.is_whitespace()) {
+        rest = &rest[start..];
+        let (word, tail) = if let Some(quoted) = rest.strip_prefix('"') {
+            let end = quoted.find('"').unwrap_or(quoted.len());
+            (&quoted[..end], quoted.get(end + 1..).unwrap_or(""))
+        } else {
+            let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
+            (&rest[..end], &rest[end..])
+        };
+        let word = if word == "…" || word.contains('<') || word == "MM/YY" {
+            match words.last().map(String::as_str) {
+                Some("--exp") => "12/30".to_string(),
+                _ => "1".to_string(),
+            }
+        } else {
+            word.to_string()
+        };
+        words.push(word);
+        rest = tail;
+    }
+    words
+}
