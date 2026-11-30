@@ -378,6 +378,7 @@ fn is_account_like_key(lower_key: &str) -> bool {
             | "accountnumber"
             | "pan"
             | "routingnumber"
+            | "accountroutingnumber"
             | "account"
             | "routing"
             | "billingaccount"
