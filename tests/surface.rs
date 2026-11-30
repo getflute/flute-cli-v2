@@ -222,3 +222,111 @@ fn the_settlements_filters_match_the_bundle_where_it_declares_them() {
         "--asc sends something other than the bundle's ascending value: {query:?}"
     );
 }
+
+/// The fixed values clap offers for `flag` on the command mapped to
+/// `operation_id`; empty for a flag that takes free text.
+fn offered_values(operation_id: &str, flag: &str) -> BTreeSet<String> {
+    use clap::CommandFactory;
+    let contract = support::contracts::CONTRACTS
+        .iter()
+        .find(|c| c.operation_id == operation_id)
+        .unwrap_or_else(|| panic!("no contract row for {operation_id}"));
+    let support::contracts::Mapping::Command(path) = &contract.mapping else {
+        return BTreeSet::new();
+    };
+    let mut cmd = flute_cli2::cli::Cli::command();
+    for word in path.split_whitespace() {
+        cmd = cmd
+            .find_subcommand(word)
+            .unwrap_or_else(|| panic!("no subcommand {word} in {path}"))
+            .clone();
+    }
+    let long = flag.trim_start_matches("--");
+    cmd.get_arguments()
+        .find(|a| a.get_long() == Some(long))
+        .map(|a| {
+            a.get_possible_values()
+                .iter()
+                .map(|v| v.get_name().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Every flag that offers a fixed set of values, at a field the bundle
+/// declares as an enum, is bound by a `VOCABULARIES` row at that field or at
+/// another field declaring the same values. An unbound one is a vocabulary
+/// nothing compares, so a renamed or added value passes unnoticed.
+/// `settlements list --status` is bound in its own test above.
+#[test]
+fn every_enum_flag_has_a_vocabulary_row() {
+    let bound: Vec<BTreeSet<String>> = VOCABULARIES
+        .iter()
+        .map(|v| spec::request_enum(v.operation_id, v.field))
+        .collect();
+    let unbound: Vec<String> = SURFACE
+        .iter()
+        .filter_map(|f| match f.exposure {
+            support::surface::Exposure::Flag(flags) => Some((f, flags)),
+            _ => None,
+        })
+        .filter(|(f, flags)| {
+            flags
+                .split('/')
+                .any(|flag| !offered_values(f.operation_id, flag).is_empty())
+        })
+        .filter_map(|(f, _)| {
+            let schema = spec::request_param_schema(f.operation_id, f.field);
+            let values: BTreeSet<String> = schema["enum"]
+                .as_array()?
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect();
+            (!bound.contains(&values)).then(|| format!("{} {}", f.operation_id, f.field))
+        })
+        .collect();
+    assert!(unbound.is_empty(), "no VOCABULARIES row binds: {unbound:?}");
+}
+
+/// Every `--clear` value nulls a field the PATCH schema declares, and declares
+/// nullable: a key the schema lacks is refused or ignored by the API, and the
+/// default stays.
+#[test]
+fn every_clear_value_nulls_a_nullable_autofill_field() {
+    use clap::ValueEnum;
+    use flute_cli2::groups::settings::{Clearable, UpdateAutofillArgs, build_update_autofill_body};
+
+    fn null_pointers(v: &serde_json::Value, at: String, out: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Null => out.push(at),
+            serde_json::Value::Object(map) => {
+                for (k, child) in map {
+                    null_pointers(child, format!("{at}/{k}"), out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    for clear in Clearable::value_variants() {
+        let args = UpdateAutofillArgs {
+            clear: vec![*clear],
+            ..Default::default()
+        };
+        let body = build_update_autofill_body(&args).unwrap();
+        let mut nulls = Vec::new();
+        null_pointers(&body, String::new(), &mut nulls);
+        assert_eq!(nulls.len(), 1, "{clear:?} sent {body}");
+        let schema =
+            spec::request_param_schema("flute-v2-patch-settings-transaction-autofill", &nulls[0]);
+        let nullable = schema["nullable"] == true
+            || schema["type"]
+                .as_array()
+                .is_some_and(|t| t.contains(&serde_json::json!("null")));
+        assert!(
+            nullable,
+            "{clear:?} nulls {}, which is not nullable",
+            nulls[0]
+        );
+    }
+}
