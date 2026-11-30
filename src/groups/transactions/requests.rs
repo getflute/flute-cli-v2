@@ -1,7 +1,7 @@
 //! Query and body builders for every transaction command except `create`.
 
 use super::*;
-use crate::cli::common::parse_exp;
+use crate::cli::common::{self, parse_exp};
 use crate::cli::money::{refuse_pair, to_amount_number};
 use anyhow::Result;
 use rust_decimal::Decimal;
@@ -154,7 +154,7 @@ pub fn build_tip_adjustment_body(
 /// customer's consent with a 400, so one without `--consent` is refused here
 /// with nothing sent.
 pub fn build_share_receipt_body(args: &ShareReceiptArgs) -> Result<Value> {
-    if args.recipient.trim().is_empty() {
+    if common::blank(&args.recipient) {
         anyhow::bail!("--recipient is required");
     }
     if !args.has_customer_consent {
@@ -202,8 +202,8 @@ pub fn build_calculate_amount_body(args: &CalculateAmountArgs) -> Result<Value> 
     }
     let mut body = Map::new();
     body.insert("baseAmount".into(), to_amount_number(args.base_amount)?);
-    if let Some(code) = args.currency_code.as_ref().filter(|s| !s.is_empty()) {
-        body.insert("currencyCode".into(), Value::String(code.clone()));
+    if let Some(code) = common::given(&args.currency_code) {
+        body.insert("currencyCode".into(), Value::String(code.to_string()));
     }
     if let Some(pricing) = args.pricing_type {
         body.insert("pricingType".into(), serde_json::json!(pricing));
@@ -238,13 +238,13 @@ pub fn build_credit_body(args: &CreditArgs) -> Result<Value> {
     if args.base_amount <= Decimal::ZERO {
         anyhow::bail!("--amount must be greater than zero");
     }
-    if args.payment_processor_id.trim().is_empty() {
+    if common::blank(&args.payment_processor_id) {
         anyhow::bail!(
             "--payment-processor-id is required. List the processors configured \
              for this account with `flute2 settings payment-config`."
         );
     }
-    if args.reference_id.trim().is_empty() {
+    if common::blank(&args.reference_id) {
         anyhow::bail!("--reference-id is required on a credit");
     }
 
@@ -287,8 +287,8 @@ pub fn build_credit_body(args: &CreditArgs) -> Result<Value> {
         ("currencyCode", &args.currency_code),
         ("customerId", &args.customer_id),
     ] {
-        if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-            body.insert(key.to_string(), Value::String(v.clone()));
+        if let Some(v) = common::given(value) {
+            body.insert(key.to_string(), Value::String(v.to_string()));
         }
     }
     if let Some(contact) = contact_info(&args.contact) {

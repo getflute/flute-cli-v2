@@ -82,10 +82,10 @@ pub fn build_list_api_keys_query(args: &ListApiKeysArgs) -> Result<Vec<(&'static
 
 /// Build the `CreateApiKeyRequestDto` body: both fields are required.
 pub fn build_create_api_key_body(merchant_id: &str, api_key_name: &str) -> Result<Value> {
-    if merchant_id.trim().is_empty() {
+    if common::blank(merchant_id) {
         anyhow::bail!("--merchant-id is required");
     }
-    if api_key_name.trim().is_empty() {
+    if common::blank(api_key_name) {
         anyhow::bail!("--name is required: a key without one cannot be told from another");
     }
     Ok(Value::Object(Map::from_iter([

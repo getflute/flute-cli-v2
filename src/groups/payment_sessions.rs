@@ -306,8 +306,8 @@ pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Res
 /// fields that configure a hosted one with a 400.
 fn refuse_hosted_page_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
     let given: Vec<&str> = [
-        ("--return-url", args.return_url.is_some()),
-        ("--page-name", args.page_name.is_some()),
+        ("--return-url", common::given(&args.return_url).is_some()),
+        ("--page-name", common::given(&args.page_name).is_some()),
     ]
     .into_iter()
     .filter_map(|(flag, given)| given.then_some(flag))
@@ -326,12 +326,12 @@ fn refuse_hosted_page_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
 /// expiry, the return URL, the metadata, the tax and faster ACH processing — with
 /// a 400.
 fn refuse_checkout_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
-    let set = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.is_empty());
+    let set = |v: &Option<String>| common::given(v).is_some();
     let given: Vec<&str> = [
         ("--card-enabled", args.card_enabled),
-        ("--card-processor-id", args.card_processor_id.is_some()),
+        ("--card-processor-id", set(&args.card_processor_id)),
         ("--ach-enabled", args.ach_enabled),
-        ("--ach-processor-id", args.ach_processor_id.is_some()),
+        ("--ach-processor-id", set(&args.ach_processor_id)),
         ("--return-url", set(&args.return_url)),
         ("--page-name", set(&args.page_name)),
         ("--expires-at", set(&args.expires_at)),

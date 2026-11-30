@@ -139,12 +139,9 @@ pub(crate) fn resolve_output(flag: Option<OutputFormat>, config_value: &str) -> 
 
 /// `--profile` → `FLUTE2_PROFILE` (via clap) → config `default_profile` → sandbox.
 pub(crate) fn resolve_profile(flag: Option<String>, config_value: &str) -> String {
-    flag.filter(|s| !s.is_empty())
-        .or_else(|| {
-            Some(config_value)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-        })
+    cli::common::given(&flag)
+        .or_else(|| Some(config_value).filter(|s| !cli::common::blank(s)))
+        .map(str::to_string)
         .unwrap_or_else(|| "sandbox".into())
 }
 

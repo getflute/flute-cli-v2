@@ -55,14 +55,30 @@ impl IdempotencyArgs {
     }
 }
 
-/// An empty value clears a field; `None` leaves it alone.
+/// Whether a flag's value is blank: empty after trimming.
+///
+/// A blank value is one that went missing, such as an unset shell variable,
+/// and counts as not given at every call site. What a call site then does
+/// follows from the kind of field: a create-body field or a free-text filter
+/// drops it, a resource identifier or a field the API will not clear refuses
+/// it, and a merge-patch field clears.
+pub fn blank(value: &str) -> bool {
+    value.trim().is_empty()
+}
+
+/// The value when it is given: present and not [`blank`].
+pub fn given(value: &Option<String>) -> Option<&str> {
+    value.as_deref().filter(|v| !blank(v))
+}
+
+/// A blank value clears a field; `None` leaves it alone.
 ///
 /// On a merge-patch update an explicit null is the removal and an absent key
 /// is "leave this as it is", so the two cases a flag can be in map onto both.
 /// A `create` has nothing to remove and keeps omitting its blanks.
 pub fn patch_string(value: &Option<String>) -> Option<Value> {
     value.as_ref().map(|v| {
-        if v.is_empty() {
+        if blank(v) {
             Value::Null
         } else {
             Value::String(v.clone())
@@ -85,12 +101,12 @@ pub fn patch_number<E: Into<anyhow::Error>>(
     }
 }
 
-/// Refuse an empty value for a field the API will not clear.
+/// Refuse a blank value for a field the API will not clear.
 ///
 /// These map to non-nullable columns, so the API answers `cannot be cleared`.
 /// Refusing here spends no round trip on a rejection the CLI can see coming.
 pub fn reject_unclearable(flag: &str, value: Option<&str>) -> Result<()> {
-    if value.is_some_and(str::is_empty) {
+    if value.is_some_and(blank) {
         anyhow::bail!("--{flag} cannot be cleared; pass a value.");
     }
     Ok(())
@@ -100,7 +116,7 @@ pub fn reject_unclearable(flag: &str, value: Option<&str>) -> Result<()> {
 /// as an unset shell variable, and a request sent without it runs through the
 /// account's default processor instead of the one named.
 pub fn reject_empty_processor_id(flag: &str, value: Option<&str>) -> Result<()> {
-    if value.is_some_and(|v| v.trim().is_empty()) {
+    if value.is_some_and(blank) {
         anyhow::bail!(
             "{flag} needs a value. `flute2 settings payment-config` lists the \
              processors configured for this account."
@@ -114,7 +130,7 @@ pub fn reject_empty_processor_id(flag: &str, value: Option<&str>) -> Result<()> 
 /// empty query filter filters nothing, and an empty body field names no
 /// resource, so either request would act on something the caller did not name.
 pub fn reject_empty_id(name: &str, value: &str) -> Result<()> {
-    if value.trim().is_empty() {
+    if blank(value) {
         anyhow::bail!("{name} needs a value; this one is empty");
     }
     Ok(())
@@ -163,10 +179,10 @@ impl PaginationArgs {
     }
 }
 
-/// Insert a string field when it is set and not empty.
+/// Insert a string field when it is [`given`].
 pub fn put_str(map: &mut Map<String, Value>, key: &str, value: &Option<String>) {
-    if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-        map.insert(key.to_string(), Value::String(v.clone()));
+    if let Some(v) = given(value) {
+        map.insert(key.to_string(), Value::String(v.to_string()));
     }
 }
 
@@ -178,14 +194,14 @@ pub fn put_patch(map: &mut Map<String, Value>, key: &str, value: &Option<String>
     }
 }
 
-/// Push a query pair when it is set and not empty.
+/// Push a query pair when it is [`given`].
 pub fn push_str(
     query: &mut Vec<(&'static str, String)>,
     key: &'static str,
     value: &Option<String>,
 ) {
-    if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-        query.push((key, v.clone()));
+    if let Some(v) = given(value) {
+        query.push((key, v.to_string()));
     }
 }
 

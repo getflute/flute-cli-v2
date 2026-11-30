@@ -68,7 +68,7 @@ pub enum TaxModePatch {
 }
 
 fn parse_tax_mode_patch(raw: &str) -> Result<TaxModePatch, String> {
-    if raw.trim().is_empty() {
+    if common::blank(raw) {
         return Ok(TaxModePatch::Clear);
     }
     <TaxMode as clap::ValueEnum>::from_str(raw.trim(), true).map(TaxModePatch::Set)
@@ -114,10 +114,10 @@ impl Clearable {
 /// The API answers anything else with a 400: a word or a bare date with a
 /// .NET conversion error that names no flag, and a date-time without the `Z`
 /// or with an offset as not a UTC date-time. Whether it is in the future is
-/// left to the server, whose clock decides it. An empty value passes through,
+/// left to the server, whose clock decides it. A blank value passes through,
 /// because on `update` it is the removal.
 pub(crate) fn parse_utc_expiry(raw: &str) -> Result<String> {
-    if raw.is_empty() || is_utc_date_time(raw) {
+    if common::blank(raw) || is_utc_date_time(raw) {
         return Ok(raw.to_string());
     }
     anyhow::bail!("expected a UTC date-time in ISO 8601 ending in Z, e.g. 2030-09-15T00:00:00Z")
@@ -454,11 +454,7 @@ pub fn build_create_payment_link_body(args: &CreatePaymentLinkArgs) -> Result<Va
         common::set_ach_faster_processing(&mut methods, true);
     }
     body.insert("paymentMethods".into(), Value::Object(methods));
-    if args
-        .currency_code
-        .as_ref()
-        .is_none_or(|s| s.trim().is_empty())
-    {
+    if common::given(&args.currency_code).is_none() {
         anyhow::bail!(
             "--currency-code is required, e.g. `--currency-code USD`. The schema \
              marks it optional and the API does not."
@@ -596,7 +592,7 @@ pub fn build_update_payment_link_body(args: &UpdatePaymentLinkArgs) -> Result<Va
 /// so a share without `--consent` is refused here, naming the flag, and the
 /// body always carries `true`.
 pub fn build_share_payment_link_body(args: &SharePaymentLinkArgs) -> Result<Value> {
-    if args.recipient.trim().is_empty() {
+    if common::blank(&args.recipient) {
         anyhow::bail!("--recipient is required: a share has to go somewhere");
     }
     if !args.has_customer_consent {

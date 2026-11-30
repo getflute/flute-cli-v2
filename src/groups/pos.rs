@@ -267,15 +267,15 @@ pub struct ListPosTransactionsArgs {
 /// requires `waitForAcceptanceByTerminal` to be false on that channel, and a
 /// caller who asked for both has asked for a contradiction.
 pub fn validate_pos_create(args: &CreatePosTransactionArgs) -> Result<()> {
-    if args.terminal_id.trim().is_empty() {
+    if common::blank(&args.terminal_id) {
         anyhow::bail!(
             "--terminal-id is required: a transaction has to name the terminal to run on"
         );
     }
-    if args.pos_device_id.trim().is_empty() {
+    if common::blank(&args.pos_device_id) {
         anyhow::bail!("--pos-device-id is required");
     }
-    if args.currency_code.trim().is_empty() {
+    if common::blank(&args.currency_code) {
         anyhow::bail!("--currency-code is required, e.g. `--currency-code USD`");
     }
     if args.base_amount <= Decimal::ZERO {
@@ -384,7 +384,7 @@ pub fn build_pos_reversal_body(args: &PosReversalArgs) -> Result<Value> {
         ("--pos-device-id", &args.pos_device_id),
         ("--reference-id", &args.reference_id),
     ] {
-        if value.trim().is_empty() {
+        if common::blank(value) {
             anyhow::bail!("{flag} is required");
         }
     }

@@ -224,7 +224,7 @@ pub fn build_add_card_body(args: &AddCardArgs) -> Result<Value> {
         ("--cvv", &args.cvv),
         ("--name", &args.payment_method_name),
     ] {
-        if value.trim().is_empty() {
+        if common::blank(value) {
             anyhow::bail!("{flag} is required");
         }
     }
@@ -266,12 +266,12 @@ pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
         ("--routing", &args.routing_number),
         ("--name", &args.payment_method_name),
     ] {
-        if value.trim().is_empty() {
+        if common::blank(value) {
             anyhow::bail!("{flag} is required");
         }
     }
     if args.account_holder_type == AccountHolderType::Business
-        && args.tax_id.as_deref().is_none_or(|t| t.trim().is_empty())
+        && common::given(&args.tax_id).is_none()
     {
         anyhow::bail!("a business ACH account needs --tax-id (an EIN, SSN or ITIN)");
     }

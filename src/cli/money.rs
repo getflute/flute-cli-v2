@@ -34,7 +34,7 @@ impl PatchNumber {
 
 /// An amount, or the empty value that clears it.
 pub fn parse_amount_patch(raw: &str) -> Result<PatchNumber> {
-    if raw.trim().is_empty() {
+    if crate::cli::common::blank(raw) {
         return Ok(PatchNumber::Clear);
     }
     parse_amount(raw).map(PatchNumber::Set)
@@ -42,7 +42,7 @@ pub fn parse_amount_patch(raw: &str) -> Result<PatchNumber> {
 
 /// A rate, or the empty value that clears it.
 pub fn parse_rate_patch(raw: &str) -> Result<PatchNumber> {
-    if raw.trim().is_empty() {
+    if crate::cli::common::blank(raw) {
         return Ok(PatchNumber::Clear);
     }
     parse_rate(raw).map(PatchNumber::Set)

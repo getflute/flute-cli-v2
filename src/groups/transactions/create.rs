@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::cli::address::BillingArgs;
-use crate::cli::common::{CaptureMethod, parse_exp};
+use crate::cli::common::{self, CaptureMethod, parse_exp};
 use crate::cli::money::{parse_amount, parse_rate, refuse_pair, to_amount_number};
 use anyhow::Result;
 use rust_decimal::Decimal;
@@ -37,7 +37,7 @@ impl Chosen {
 /// `paymentMethodId` and `paymentMethodDetails` are mutually exclusive on
 /// both `cardData` and `achData`, so two instruments is as wrong as none.
 pub fn chosen_instrument(args: &InstrumentArgs) -> Result<Chosen> {
-    let filled = |v: &Option<String>| v.as_ref().is_some_and(|s| !s.is_empty());
+    let filled = |v: &Option<String>| common::given(v).is_some();
     let card_parts = [&args.card, &args.cvv, &args.exp]
         .iter()
         .filter(|f| filled(f))
@@ -158,7 +158,7 @@ pub fn validate_create_transaction(args: &CreateTransactionArgs) -> Result<Chose
     if args.amount <= Decimal::ZERO {
         anyhow::bail!("--amount must be greater than zero");
     }
-    if args.payment_processor_id.trim().is_empty() {
+    if common::blank(&args.payment_processor_id) {
         anyhow::bail!(
             "--payment-processor-id is required. List the processors configured \
              for this account with `flute2 settings payment-config`."
@@ -215,7 +215,7 @@ pub(super) fn refuse_missing_ach_requirements(
     contact: &ContactArgs,
     noun: &str,
 ) -> Result<()> {
-    let filled = |v: &Option<String>| v.as_ref().is_some_and(|s| !s.is_empty());
+    let filled = |v: &Option<String>| common::given(v).is_some();
     let mut missing = Vec::new();
     if instrument.sec_code.is_none() {
         missing.push("--sec-code");
@@ -385,8 +385,8 @@ fn instrument_details(
                 if let Some(ty) = args.ach_account_holder_type {
                     details.insert("accountHolderType".into(), serde_json::json!(ty));
                 }
-                if let Some(tax) = args.ach_tax_id.as_ref().filter(|s| !s.is_empty()) {
-                    details.insert("taxId".into(), Value::String(tax.clone()));
+                if let Some(tax) = common::given(&args.ach_tax_id) {
+                    details.insert("taxId".into(), Value::String(tax.to_string()));
                 }
                 inner.insert("paymentMethodDetails".into(), Value::Object(details));
             }
@@ -453,8 +453,8 @@ fn enhanced_data(args: &CreateTransactionArgs) -> Result<Option<Value>> {
         ("invoiceNumber", &args.invoice_number),
         ("purchaseOrder", &args.purchase_order),
     ] {
-        if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-            map.insert(key.to_string(), Value::String(v.clone()));
+        if let Some(v) = common::given(value) {
+            map.insert(key.to_string(), Value::String(v.to_string()));
         }
     }
     if !args.products.is_empty() {
