@@ -64,13 +64,13 @@ pub fn build_list_users_query(args: &ListUsersArgs) -> Result<Vec<(&'static str,
 pub static USER: Resource = Resource {
     object: "user",
     object_list: "user_list",
-    id: "/id",
-    detail: &["/id", "/email"],
+    id: "/userId",
+    detail: &["/userId", "/email"],
     columns: &[
         Column {
             header: "ID",
             width: 36,
-            cell: Cell::Path("/id"),
+            cell: Cell::Path("/userId"),
         },
         Column {
             header: "EMAIL",
