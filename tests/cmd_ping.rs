@@ -127,3 +127,25 @@ async fn a_redirect_is_reported_rather_than_followed() {
         "the client followed a redirect off the configured host"
     );
 }
+
+/// The sandbox stamps its correlation id on `x-correlation-id`, and a
+/// success envelope reports it.
+#[tokio::test]
+async fn a_success_reports_the_x_correlation_id_header() {
+    let server = support::mock_with_token().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/ping"))
+        .respond_with(ResponseTemplate::new(200).insert_header("x-correlation-id", "corr-sandbox"))
+        .mount(&server)
+        .await;
+
+    let out = support::bin(&server)
+        .args(["--output", "json", "ping"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(v["meta"]["correlation_id"], "corr-sandbox", "{v}");
+}
