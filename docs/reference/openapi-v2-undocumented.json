@@ -873,7 +873,7 @@
                     "value": {
                       "items": [
                         {
-                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "userId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
                           "email": "ada@partner.example"
                         }
                       ],
@@ -892,19 +892,19 @@
                     "value": {
                       "items": [
                         {
-                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "userId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
                           "email": "ada@partner.example"
                         },
                         {
-                          "id": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
+                          "userId": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
                           "email": "marcus@partner.example"
                         },
                         {
-                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "userId": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
                           "email": "grace@pepparedstreetcafe.example"
                         },
                         {
-                          "id": "e7c3a915-2d48-4b60-8f1e-4a6d0c9b2e73",
+                          "userId": "e7c3a915-2d48-4b60-8f1e-4a6d0c9b2e73",
                           "email": "owner@cornercoffee.example"
                         }
                       ],
@@ -923,11 +923,11 @@
                     "value": {
                       "items": [
                         {
-                          "id": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+                          "userId": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
                           "email": "ada@partner.example"
                         },
                         {
-                          "id": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
+                          "userId": "5b8e2c71-4a9d-4f36-b0e2-7d1c9a3f6e58",
                           "email": "marcus@partner.example"
                         }
                       ],
@@ -946,7 +946,7 @@
                     "value": {
                       "items": [
                         {
-                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "userId": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
                           "email": "grace@pepparedstreetcafe.example"
                         }
                       ],
@@ -965,7 +965,7 @@
                     "value": {
                       "items": [
                         {
-                          "id": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
+                          "userId": "9b2e4d3f-6c8e-4f0b-c2d4-e3f5a7b9c1d2",
                           "email": "grace@pepparedstreetcafe.example"
                         }
                       ],
@@ -2736,7 +2736,7 @@
       "UserDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "userId": {
             "type": "string",
             "format": "uuid",
             "x-method": "response",
@@ -2748,6 +2748,62 @@
             "x-method": "response",
             "description": "Indicates the email address the user signs in with.\n\nExample: ada@partner.example\n",
             "example": "ada@partner.example"
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time",
+            "x-method": "response",
+            "description": "Indicates when the user was created.\n\nExample: 2026-10-26T16:29:13.128991Z\n",
+            "example": "2026-10-26T16:29:13.128991Z"
+          },
+          "modifiedOn": {
+            "type": "string",
+            "format": "date-time",
+            "x-method": "response",
+            "description": "Indicates when the user was last changed.\n\nExample: 2026-10-26T16:29:13.128991Z\n",
+            "example": "2026-10-26T16:29:13.128991Z"
+          },
+          "profiles": {
+            "type": "array",
+            "x-method": "response",
+            "description": "Indicates the accounts the user belongs to, with the user's name and role in each.\n",
+            "items": {
+              "type": "object",
+              "properties": {
+                "accountId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "x-method": "response",
+                  "description": "Indicates the account identifier.\n\nExample: 485a2d59-8efa-49d8-805f-053420feefd3\n",
+                  "example": "485a2d59-8efa-49d8-805f-053420feefd3"
+                },
+                "accountType": {
+                  "type": "string",
+                  "x-method": "response",
+                  "description": "Indicates the kind of account.\n\nExample: Partner\n",
+                  "example": "Partner"
+                },
+                "firstName": {
+                  "type": "string",
+                  "x-method": "response",
+                  "description": "Indicates the user's first name.\n\nExample: Ada\n",
+                  "example": "Ada"
+                },
+                "lastName": {
+                  "type": "string",
+                  "x-method": "response",
+                  "description": "Indicates the user's last name.\n\nExample: Lovelace\n",
+                  "example": "Lovelace"
+                },
+                "roleName": {
+                  "type": "string",
+                  "x-method": "response",
+                  "description": "Indicates the user's role in the account.\n\nExample: Partner Manager\n",
+                  "example": "Partner Manager"
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         "additionalProperties": false

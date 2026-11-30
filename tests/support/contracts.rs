@@ -2806,7 +2806,7 @@ pub static CONTRACTS: &[Contract] = &[
                     request: req("GET", "/v2/users"),
                     response: ok(Some(json!({
                         "items": [{
-                            "id": "3b9f2c4e-7a1d-4e6b-9c8f-2d5e1a7b3c90",
+                            "userId": "3b9f2c4e-7a1d-4e6b-9c8f-2d5e1a7b3c90",
                             "email": "ada@example.com"}],
                         "pageInfo": {
                             "pageIndex": 0, "pageSize": 20, "totalItems": 1,

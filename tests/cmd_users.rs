@@ -15,6 +15,27 @@ async fn user_list_exchange_matches_the_contract() {
     support::assert_exchange_observed(&server, &ex).await;
 }
 
+/// The API names a user's id `userId`, so that is the field the table's ID
+/// column and `--output quiet` read.
+#[tokio::test]
+async fn user_list_table_and_quiet_show_the_user_id() {
+    let server = support::mock_with_token().await;
+    support::mount(&server, "flute-v2-get-users", "first page, server defaults").await;
+    support::bin(&server)
+        .args(["users", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(USER));
+    let quiet = support::bin(&server)
+        .args(["--output", "quiet", "users", "list"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(String::from_utf8(quiet).unwrap(), format!("{USER}\n"));
+}
+
 #[tokio::test]
 async fn user_list_with_every_filter_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
