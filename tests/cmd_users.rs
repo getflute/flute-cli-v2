@@ -3,6 +3,7 @@ mod support;
 use predicates::prelude::*;
 
 const USER: &str = "3b9f2c4e-7a1d-4e6b-9c8f-2d5e1a7b3c90";
+const TEMPLATE: &str = "0d6e2f1a-3b4c-4d5e-8f7a-9b0c1d2e3f40";
 
 #[tokio::test]
 async fn user_list_exchange_matches_the_contract() {
@@ -133,6 +134,29 @@ async fn pricing_template_list_exchange_matches_the_contract() {
     let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(v["object"], "pricing_template_list");
     assert!(v["meta"].get("page_info").is_none(), "{v}");
+}
+
+/// The API names a template's id and name `pricingTemplateId` and
+/// `pricingTemplateName`, so those are what the table and `--output quiet`
+/// read.
+#[tokio::test]
+async fn pricing_template_list_table_and_quiet_show_the_id_and_name() {
+    let server = support::mock_with_token().await;
+    support::mount(&server, "flute-v2-get-pricing-templates", "default").await;
+    support::bin(&server)
+        .args(["pricing-templates", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(TEMPLATE))
+        .stdout(predicate::str::contains("retail-standard"));
+    let quiet = support::bin(&server)
+        .args(["--output", "quiet", "pricing-templates", "list"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(String::from_utf8(quiet).unwrap(), format!("{TEMPLATE}\n"));
 }
 
 #[test]

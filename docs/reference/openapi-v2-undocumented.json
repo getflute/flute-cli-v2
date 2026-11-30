@@ -757,8 +757,8 @@
                     "value": {
                       "items": [
                         {
-                          "id": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
-                          "name": "Flat Rate",
+                          "pricingTemplateId": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
+                          "pricingTemplateName": "Flat Rate",
                           "displayName": "Flat Rate: fees paid by the merchant",
                           "isDefault": true
                         }
@@ -771,20 +771,20 @@
                     "value": {
                       "items": [
                         {
-                          "id": "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081",
-                          "name": "Dual Pricing",
+                          "pricingTemplateId": "d9a4b9c2-6e3c-4a9f-9d4b-3c4d5e6f7081",
+                          "pricingTemplateName": "Dual Pricing",
                           "displayName": "Dual Pricing: fees paid by the cardholder",
                           "isDefault": false
                         },
                         {
-                          "id": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
-                          "name": "Flat Rate",
+                          "pricingTemplateId": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192",
+                          "pricingTemplateName": "Flat Rate",
                           "displayName": "Flat Rate: fees paid by the merchant",
                           "isDefault": true
                         },
                         {
-                          "id": "7a3c1e95-2b48-4d06-9f71-5e8b0c4d2a16",
-                          "name": "Interchange Plus",
+                          "pricingTemplateId": "7a3c1e95-2b48-4d06-9f71-5e8b0c4d2a16",
+                          "pricingTemplateName": "Interchange Plus",
                           "displayName": "Interchange Plus: interchange cost plus a fixed markup",
                           "isDefault": false
                         }
@@ -2638,14 +2638,14 @@
       "PricingTemplateDto": {
         "type": "object",
         "properties": {
-          "id": {
+          "pricingTemplateId": {
             "type": "string",
             "format": "uuid",
             "x-method": "response",
             "description": "Indicates the pricing template identifier.\n\nUse this value in `pricingTemplateIds` when creating a merchant application.\n\nExample: e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192\n",
             "example": "e0b5c0d3-7f4d-4b0a-8e5c-4d5e6f708192"
           },
-          "name": {
+          "pricingTemplateName": {
             "type": "string",
             "x-method": "response",
             "description": "Indicates the name of the pricing template.\n\nExample: Flat Rate\n",
@@ -2662,6 +2662,20 @@
             "x-method": "response",
             "description": "Indicates the pricing template is a default template.\n\nIf `true`, the template is offered when a merchant application is created without `pricingTemplateIds`.<br>\nIf `false`, the template is offered only when its identifier is included in `pricingTemplateIds`.\n\nExample: true\n",
             "example": true
+          },
+          "createdOn": {
+            "type": "string",
+            "format": "date-time",
+            "x-method": "response",
+            "description": "Indicates when the pricing template was created.\n\nExample: 2026-10-26T16:29:16.474Z\n",
+            "example": "2026-10-26T16:29:16.474Z"
+          },
+          "modifiedOn": {
+            "type": "string",
+            "format": "date-time",
+            "x-method": "response",
+            "description": "Indicates when the pricing template was last changed.\n\nExample: 2026-10-26T16:29:16.474Z\n",
+            "example": "2026-10-26T16:29:16.474Z"
           }
         },
         "additionalProperties": false

@@ -2787,8 +2787,8 @@ pub static CONTRACTS: &[Contract] = &[
                 request: req("GET", "/v2/pricing-templates"),
                 response: ok(Some(json!({
                     "items": [{
-                        "id": "0d6e2f1a-3b4c-4d5e-8f7a-9b0c1d2e3f40",
-                        "name": "retail-standard",
+                        "pricingTemplateId": "0d6e2f1a-3b4c-4d5e-8f7a-9b0c1d2e3f40",
+                        "pricingTemplateName": "retail-standard",
                         "displayName": "Retail Standard",
                         "isDefault": true}]}))),
             },
