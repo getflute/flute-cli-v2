@@ -391,7 +391,8 @@ async fn ach_enums_reach_the_wire_capitalised() {
             "accountNumber": "123456789",
             "accountHolderType": "Business",
             "accountType": "Savings",
-            "taxId": "12-3456789"})))
+            "taxId": "12-3456789",
+            "companyName": "Acme"})))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
         .mount(&server)
         .await;
@@ -410,6 +411,8 @@ async fn ach_enums_reach_the_wire_capitalised() {
             "savings",
             "--tax-id",
             "12-3456789",
+            "--company-name",
+            "Acme",
             "--name",
             "Savings",
         ])

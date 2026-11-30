@@ -275,6 +275,12 @@ pub fn build_add_ach_body(args: &AddAchArgs) -> Result<Value> {
     {
         anyhow::bail!("a business ACH account needs --tax-id (an EIN, SSN or ITIN)");
     }
+    if args.account_holder_type == AccountHolderType::Business
+        && common::given(&args.customer_id).is_none()
+        && common::given(&args.company_name).is_none()
+    {
+        anyhow::bail!("a business ACH account without --customer-id needs --company-name");
+    }
     let mut body = Map::new();
     body.insert(
         "paymentMethodName".into(),
