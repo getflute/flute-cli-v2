@@ -172,7 +172,13 @@ fn every_common_intent_carries_its_required_arguments() {
     let mut missing = Vec::new();
     for row in rows {
         let command_cell = row.split('|').nth(2).unwrap_or_default();
-        for span in command_cell.split('`').skip(1).step_by(2) {
+        // A one-word span names a field in the row's note, not a command.
+        for span in command_cell
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .filter(|s| s.contains(' '))
+        {
             let span = span.trim_start_matches("flute2 ").trim_start_matches("… ");
             let words = placeholders_filled(span);
             if words

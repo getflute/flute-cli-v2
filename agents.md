@@ -414,11 +414,15 @@ empty rule alone — `settlements get`'s batch id, `settlements close
 So is every list filter whose value names a resource: `transactions list`'s `--source-id`, `--batch-id`, `--customer-id`
 and `--reference-id`, `payment-methods list --customer-id`,
 `pos list --terminal-id`, `terminals list --serial-number`,
-`applications list --application-id`, and each repeat of
-`settlements list`'s `--batch-ids` and `--processor-ids`. An empty one is a
-`client` envelope and exit 3 with nothing sent, so an empty filter cannot return
-the unfiltered list. A free-text filter such as `--search`, `--email` or
-`--full-name` sends nothing when empty.
+`applications list --application-id`, `api-keys list --merchant-id`,
+`merchants list --mcc-code`, and each repeat of
+`settlements list`'s `--batch-ids` and `--processor-ids`. An empty one — empty
+or only spaces — is a `client` envelope and exit 3 with nothing sent, so an
+empty filter cannot return the unfiltered list. A free-text or date filter such
+as `--search`, `--email`, `--full-name` or `merchants list --created-from`
+sends nothing when empty. A filter with a fixed set of values, such as
+`payment-methods list --payment-method-type` or `merchants list --status`,
+takes only the values `--help` lists, so an empty one is a usage error, exit 3.
 
 An identifier that passes those checks but is not the shape the server expects
 — `not-a-real-id` where a UUID goes — is a **400, exit 3**, not a 404: the
@@ -651,7 +655,8 @@ flute2 payment-links share [OPTIONS] --share-by <SHARE_BY> --recipient <RECIPIEN
 - **`list` sends the direction you ask for.** `--asc` and `--desc` each send
   `sortOrder`; with neither, results come back newest first. `terminals list`,
   `pos list`, `customers list`, `payment-methods list`, `api-keys list` and
-  `merchants list` take the same pair. Observed on the sandbox: on
+  `merchants list` take the same pair. Without `--sort-by`,
+  `merchants list` sorts by company name, the reference's default `sortBy`. Observed on the sandbox: on
   `customers list` and `payment-methods list` a direction without `--sort-by`
   orders by creation date. `--sort-by` takes only the field names `--help`
   lists.
@@ -1101,7 +1106,7 @@ never happened. `transactions get <id>` is the lookup that survives them.
 | Refund or void | `flute2 --output json transactions reversal --transaction-id <id> --idempotency-key <uuid> [--amount …]` |
 | Read one transaction | `flute2 --output json transactions get <id>` |
 | Walk every transaction | `flute2 --output json transactions list --all` |
-| Vault a card for a customer | `flute2 … customers create --first-name … --last-name … --billing-line1 … --billing-postal-code … --billing-country …`, then `payment-methods add-card --customer-id <id> --card … --exp …` |
+| Vault a card for a customer | `flute2 … customers create --first-name … --last-name … --billing-line1 … --billing-postal-code … --billing-country …`, then `payment-methods add-card --customer-id <id> --card … --exp … --cvv <cvv> --name "<label>"` |
 | Charge a vaulted card | `flute2 … transactions create --payment-method-id <id> --instrument card --customer-id <id> --payment-processor-id <id> --amount … --reference-id <unique> --idempotency-key <uuid>` |
 | Start a terminal sale | `flute2 --output json pos create --terminal-id <id> --pos-device-id <dev> --amount 10.50 --currency-code USD --idempotency-key <uuid> --wait` |
 | Reverse a terminal sale | `flute2 --output json pos reversal --terminal-id <id> --pos-device-id <dev> --reference-id <unique> --original-transaction-id <transactionId> --idempotency-key <uuid> --wait` — the sale's `linkedTransaction.transactionId`, not its `posTransactionId` |
