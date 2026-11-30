@@ -19,18 +19,23 @@ pub enum PricingTemplatesCommand {
 pub static PRICING_TEMPLATE: Resource = Resource {
     object: "pricing_template",
     object_list: "pricing_template_list",
-    id: "/id",
-    detail: &["/id", "/name", "/displayName", "/isDefault"],
+    id: "/pricingTemplateId",
+    detail: &[
+        "/pricingTemplateId",
+        "/pricingTemplateName",
+        "/displayName",
+        "/isDefault",
+    ],
     columns: &[
         Column {
             header: "ID",
             width: 36,
-            cell: Cell::Path("/id"),
+            cell: Cell::Path("/pricingTemplateId"),
         },
         Column {
             header: "NAME",
             width: 24,
-            cell: Cell::Path("/name"),
+            cell: Cell::Path("/pricingTemplateName"),
         },
         Column {
             header: "DISPLAY NAME",
