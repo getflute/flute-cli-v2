@@ -92,7 +92,7 @@ pub fn build_list_merchants_query(args: &ListMerchantsArgs) -> Result<Vec<(&'sta
     if let Some(v) = args.merchant_status {
         query.push(("merchantStatus", common::wire(v)));
     }
-    common::push_str(&mut query, "mccCode", &args.mcc_code);
+    common::push_id(&mut query, "--mcc-code", "mccCode", &args.mcc_code)?;
     common::push_str(&mut query, "createdFrom", &args.created_from);
     common::push_str(&mut query, "createdTo", &args.created_to);
     common::push_str(
