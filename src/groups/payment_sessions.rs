@@ -467,6 +467,27 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A blank hosted-page flag sends nothing, so neither an elements session
+    /// nor a save-method session refuses it.
+    #[test]
+    fn a_blank_hosted_page_flag_is_not_refused() {
+        for (session_type, mode) in [
+            (Some(SessionType::Elements), None),
+            (None, Some(SessionMode::SaveMethod)),
+        ] {
+            let args = CreatePaymentSessionArgs {
+                session_type,
+                mode,
+                return_url: Some(String::new()),
+                page_name: Some("  ".into()),
+                ..Default::default()
+            };
+            let body = build_create_payment_session_body(&args).unwrap();
+            assert!(body.get("returnUrl").is_none(), "{body}");
+            assert!(body.get("pageName").is_none(), "{body}");
+        }
+    }
     use crate::cli::common::metadata_pair;
 
     /// Nothing is required, and an absent amount is a flexible-amount

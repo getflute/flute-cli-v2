@@ -316,6 +316,17 @@ mod update_tests {
         assert_eq!(err, "--name cannot be cleared; pass a value.");
     }
 
+    /// A label of spaces is no label: `add-card` and `add-ach` refuse one, so
+    /// `update` does too.
+    #[test]
+    fn a_blank_name_is_refused() {
+        let args = UpdatePaymentMethodArgs {
+            payment_method_id: "pm_1".into(),
+            payment_method_name: "   ".into(),
+        };
+        assert!(build_update_payment_method_body(&args).is_err());
+    }
+
     #[test]
     fn the_name_is_sent_as_payment_method_name() {
         let args = UpdatePaymentMethodArgs {

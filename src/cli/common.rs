@@ -594,6 +594,25 @@ pub async fn fetch_all(
 mod tests {
     use super::*;
 
+    /// A value that is empty after trimming, such as an unset shell variable
+    /// or a stray space, is not given: a create body and a free-text filter
+    /// drop it, a resource filter and an unclearable field refuse it, and a
+    /// merge-patch field clears.
+    #[test]
+    fn a_blank_value_counts_as_not_given_at_every_kind_of_call_site() {
+        let blank = Some("  ".to_string());
+        let mut body = Map::new();
+        put_str(&mut body, "k", &blank);
+        assert!(body.is_empty(), "{body:?}");
+        let mut query = Vec::new();
+        push_str(&mut query, "k", &blank);
+        assert!(query.is_empty(), "{query:?}");
+        assert!(push_id(&mut query, "--id", "k", &blank).is_err());
+        assert_eq!(patch_string(&blank), Some(Value::Null));
+        assert!(reject_unclearable("name", Some("  ")).is_err());
+        assert!(reject_empty_processor_id("--payment-processor-id", Some(" ")).is_err());
+    }
+
     /// `u32::from_str` accepts a leading `+`, and `+023` is four characters
     /// long, so the sign would pass the digit-count check and send the year
     /// 23 under a spelling nobody typed.
