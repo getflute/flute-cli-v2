@@ -15,9 +15,10 @@ use tracing::{debug, info};
 
 const JSON: &str = "application/json";
 
-/// The header the API stamps its correlation id on, on every response that
-/// reaches its tracing middleware: successes and failures alike.
-const CORRELATION_HEADER: &str = "x-arise-trace-correlationid";
+/// The headers the API stamps its correlation id on, on every response that
+/// reaches its tracing middleware: successes and failures alike. The sandbox
+/// sends `x-correlation-id`; the second is read when the first is absent.
+const CORRELATION_HEADERS: [&str; 2] = ["x-correlation-id", "x-arise-trace-correlationid"];
 
 const USER_AGENT: &str = concat!("flute2/", env!("CARGO_PKG_VERSION"));
 
@@ -427,7 +428,9 @@ impl ApiClient {
             .await
             .map_err(|e| ApiError::Transport(crate::api::with_causes(e)))?;
         let status = resp.status().as_u16();
-        let correlation_id = header(&resp, CORRELATION_HEADER);
+        let correlation_id = CORRELATION_HEADERS
+            .iter()
+            .find_map(|name| header(&resp, name));
         let www_authenticate = header(&resp, "www-authenticate");
         let text = resp
             .text()
