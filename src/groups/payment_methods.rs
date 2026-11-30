@@ -712,6 +712,34 @@ mod tests {
         }
     }
 
+    /// The reference requires `companyName` on a business account with no
+    /// customer to take the name from.
+    #[test]
+    fn a_business_account_without_a_customer_needs_a_company_name() {
+        let business = || AddAchArgs {
+            account_holder_type: AccountHolderType::Business,
+            tax_id: Some("123456789".into()),
+            ..ach()
+        };
+        let err = build_add_ach_body(&business()).unwrap_err().to_string();
+        assert!(err.contains("--company-name"), "{err}");
+        let blank = AddAchArgs {
+            company_name: Some("  ".into()),
+            ..business()
+        };
+        assert!(build_add_ach_body(&blank).is_err());
+        let named = AddAchArgs {
+            company_name: Some("Acme".into()),
+            ..business()
+        };
+        build_add_ach_body(&named).unwrap();
+        let on_customer = AddAchArgs {
+            customer_id: Some("cus_1".into()),
+            ..business()
+        };
+        build_add_ach_body(&on_customer).unwrap();
+    }
+
     /// The five the schema requires — this shape is where the unfamiliar
     /// required fields are.
     #[test]

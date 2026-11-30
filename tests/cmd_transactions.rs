@@ -2918,3 +2918,34 @@ async fn a_refund_s_table_reports_the_refunded_amount() {
         );
     }
 }
+
+/// `TaxRateRequest` runs 0 to 100 with up to three decimal places, and every
+/// `--tax-rate` that sends it refuses a value outside that before the wire.
+#[test]
+fn every_tax_rate_flag_refuses_a_rate_the_schema_rules_out() {
+    let commands: [&[&str]; 4] = [
+        &[
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "1.00",
+            "--tax-mode",
+            "exclusive",
+        ],
+        &["payment-links", "create", "--tax-mode", "exclusive"],
+        &["payment-links", "update", "pl_1", "--tax-mode", "exclusive"],
+        &["payment-sessions", "create", "--tax-mode", "exclusive"],
+    ];
+    for command in commands {
+        for rate in ["100.001", "150", "8.1255"] {
+            support::bin_without_credentials()
+                .args(command)
+                .args(["--tax-rate", rate])
+                .assert()
+                .code(3)
+                .stderr(predicate::str::contains(format!(
+                    "invalid value '{rate}' for '--tax-rate"
+                )));
+        }
+    }
+}

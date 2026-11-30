@@ -172,6 +172,20 @@ pub async fn dispatch(ctx: &Ctx, command: MerchantsCommand) -> Result<()> {
 mod tests {
     use super::*;
 
+    /// An MCC narrows the list to one category; dropped, the command would
+    /// answer with every merchant, so a blank one is refused.
+    #[test]
+    fn a_blank_mcc_code_is_refused() {
+        for blank in ["", "  "] {
+            let args = ListMerchantsArgs {
+                mcc_code: Some(blank.into()),
+                ..Default::default()
+            };
+            let err = build_list_merchants_query(&args).unwrap_err().to_string();
+            assert!(err.contains("--mcc-code"), "{err}");
+        }
+    }
+
     #[test]
     fn each_filter_is_sent_under_its_wire_name() {
         let args = ListMerchantsArgs {
