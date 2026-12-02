@@ -53,11 +53,9 @@ fn vocabulary<T: clap::ValueEnum + serde::Serialize>() -> BTreeSet<String> {
 ///
 /// An enum used at several operations is bound once: the bundle declares one
 /// component per vocabulary, so a second row would re-read the same enum.
-/// `transactions share-receipt --share-by` is absent because
-/// `SendReceiptRequestDto.shareBy` declares a pattern where its description
-/// documents an enum — a conformance exemption holds that suspension and
-/// fails when the enum arrives. `settlements list` is bound in its own test
-/// below.
+/// `transactions share-receipt --share-by` has no row: it offers `sms` alone,
+/// the one channel the API accepts there, out of the `NotificationDeliveryMethod`
+/// enum that `payment_links::ShareChannel` binds.
 static VOCABULARIES: &[Vocabulary] = &[
     Vocabulary {
         name: "transactions::SecCode",
@@ -122,25 +120,25 @@ static VOCABULARIES: &[Vocabulary] = &[
     Vocabulary {
         name: "payment_links::PaymentLinkStatus",
         values: || vocabulary::<flute_cli2::groups::payment_links::PaymentLinkStatus>(),
-        operation_id: "flute-v2-patch-payment-links-paymentLinkId",
+        operation_id: "flute-v2-patch-payment-links-paymentlinkid",
         field: "/paymentLinkStatus",
     },
     Vocabulary {
         name: "payment_links::ShareChannel",
         values: || vocabulary::<flute_cli2::groups::payment_links::ShareChannel>(),
-        operation_id: "flute-v2-post-payment-links-paymentLinkId-share",
+        operation_id: "flute-v2-post-payment-links-paymentlinkid-share",
         field: "/shareBy",
     },
     Vocabulary {
         name: "payment_sessions::SessionMode",
         values: || vocabulary::<flute_cli2::groups::payment_sessions::SessionMode>(),
-        operation_id: "flute-v2-post-payment-sessions",
-        field: "/mode",
+        operation_id: "flute-v2-post-payment-sessions-checkout",
+        field: "/paymentSessionMode",
     },
     Vocabulary {
         name: "payment_sessions::CustomerHandling",
         values: || vocabulary::<flute_cli2::groups::payment_sessions::CustomerHandling>(),
-        operation_id: "flute-v2-post-payment-sessions",
+        operation_id: "flute-v2-post-payment-sessions-checkout",
         field: "/customerHandling",
     },
     Vocabulary {
@@ -166,6 +164,48 @@ static VOCABULARIES: &[Vocabulary] = &[
         values: || vocabulary::<flute_cli2::cli::common::PricingType>(),
         operation_id: "flute-v2-post-transactions",
         field: "/pricingType",
+    },
+    Vocabulary {
+        name: "common::TaxMode",
+        values: || vocabulary::<flute_cli2::cli::common::TaxMode>(),
+        operation_id: "flute-v2-post-transactions-calculate-amount",
+        field: "/taxMode",
+    },
+    Vocabulary {
+        name: "payment_links::LinkMode",
+        values: || vocabulary::<flute_cli2::groups::payment_links::LinkMode>(),
+        operation_id: "flute-v2-post-payment-links",
+        field: "/mode",
+    },
+    Vocabulary {
+        name: "settlements::BatchStatus",
+        values: || vocabulary::<flute_cli2::groups::settlements::BatchStatus>(),
+        operation_id: "flute-v2-get-settlements-batches",
+        field: "?batchStatus",
+    },
+    Vocabulary {
+        name: "merchants::MerchantStatus",
+        values: || vocabulary::<flute_cli2::groups::merchants::MerchantStatus>(),
+        operation_id: "flute-v2-get-partner-merchants",
+        field: "?merchantStatus",
+    },
+    Vocabulary {
+        name: "applications::ApplicationStatus",
+        values: || vocabulary::<flute_cli2::groups::applications::ApplicationStatus>(),
+        operation_id: "flute-v2-get-applications",
+        field: "?applicationStatus",
+    },
+    Vocabulary {
+        name: "applications::DeliveryMethod",
+        values: || vocabulary::<flute_cli2::groups::applications::DeliveryMethod>(),
+        operation_id: "flute-v2-post-applications",
+        field: "/deliveryMethod",
+    },
+    Vocabulary {
+        name: "users::UserType",
+        values: || vocabulary::<flute_cli2::groups::users::UserType>(),
+        operation_id: "flute-v2-get-users",
+        field: "?userType",
     },
 ];
 
@@ -194,8 +234,7 @@ fn every_wire_vocabulary_matches_the_bundle() {
 /// CLI sends them.
 #[test]
 fn the_settlements_filters_match_the_bundle_where_it_declares_them() {
-    // The `batchStatus` query parameter declares no enum, so the vocabulary
-    // comes from the response field of the same name.
+    // The batch list reports the same values it filters on.
     assert_eq!(
         vocabulary::<flute_cli2::groups::settlements::BatchStatus>(),
         spec::response_enum("flute-v2-get-settlements-batches", "/items/[]/batchStatus"),
@@ -221,4 +260,138 @@ fn the_settlements_filters_match_the_bundle_where_it_declares_them() {
         query.contains(&("sortOrder", "asc".to_string())),
         "--asc sends something other than the bundle's ascending value: {query:?}"
     );
+}
+
+/// The fixed values clap offers for `flag` on the command mapped to
+/// `operation_id`; empty for a flag that takes free text.
+fn offered_values(operation_id: &str, flag: &str) -> BTreeSet<String> {
+    use clap::CommandFactory;
+    let contract = support::contracts::CONTRACTS
+        .iter()
+        .find(|c| c.operation_id == operation_id)
+        .unwrap_or_else(|| panic!("no contract row for {operation_id}"));
+    let support::contracts::Mapping::Command(path) = &contract.mapping else {
+        return BTreeSet::new();
+    };
+    let mut cmd = flute_cli2::cli::Cli::command();
+    for word in path.split_whitespace() {
+        cmd = cmd
+            .find_subcommand(word)
+            .unwrap_or_else(|| panic!("no subcommand {word} in {path}"))
+            .clone();
+    }
+    let long = flag.trim_start_matches("--");
+    cmd.get_arguments()
+        .find(|a| a.get_long() == Some(long))
+        .map(|a| {
+            a.get_possible_values()
+                .iter()
+                .map(|v| v.get_name().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Every flag that offers a fixed set of values, at a field the bundle
+/// declares as an enum, is bound by a `VOCABULARIES` row at that field or at
+/// another field declaring the same values. An unbound one is a vocabulary
+/// nothing compares, so a renamed or added value passes unnoticed.
+/// `settlements list --status` is bound in its own test above.
+#[test]
+fn every_enum_flag_has_a_vocabulary_row() {
+    let bound: Vec<BTreeSet<String>> = VOCABULARIES
+        .iter()
+        .map(|v| spec::request_enum(v.operation_id, v.field))
+        .collect();
+    let unbound: Vec<String> = SURFACE
+        .iter()
+        .filter_map(|f| match f.exposure {
+            support::surface::Exposure::Flag(flags) => Some((f, flags)),
+            _ => None,
+        })
+        .filter(|(f, _)| {
+            !SUBSET_VOCABULARIES
+                .iter()
+                .any(|(op, field, _, _)| *op == f.operation_id && *field == f.field)
+        })
+        .filter(|(f, flags)| {
+            flags
+                .split('/')
+                .any(|flag| !offered_values(f.operation_id, flag).is_empty())
+        })
+        .filter_map(|(f, _)| {
+            let schema = spec::request_param_schema(f.operation_id, f.field);
+            let values: BTreeSet<String> = schema["enum"]
+                .as_array()?
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect();
+            (!bound.contains(&values)).then(|| format!("{} {}", f.operation_id, f.field))
+        })
+        .collect();
+    assert!(unbound.is_empty(), "no VOCABULARIES row binds: {unbound:?}");
+}
+
+/// Flags that offer a deliberate subset of the enum their field declares,
+/// with the reason. Each is held to the subset rule instead of equality.
+const SUBSET_VOCABULARIES: &[(&str, &str, &str, &str)] = &[(
+    "flute-v2-get-payment-methods",
+    "?paymentMethodType",
+    "--payment-method-type",
+    "a stored payment method is a card or a bank account, never cash",
+)];
+
+#[test]
+fn every_subset_vocabulary_is_a_subset_of_the_bundle() {
+    for (operation_id, field, flag, reason) in SUBSET_VOCABULARIES {
+        let offered = offered_values(operation_id, flag);
+        let declared = spec::request_enum(operation_id, field);
+        assert!(
+            !offered.is_empty() && offered.is_subset(&declared),
+            "{flag} offers {offered:?}, not a subset of {declared:?} ({reason})"
+        );
+    }
+}
+
+/// Every `--clear` value nulls a field the PATCH schema declares, and declares
+/// nullable: a key the schema lacks is refused or ignored by the API, and the
+/// default stays.
+#[test]
+fn every_clear_value_nulls_a_nullable_autofill_field() {
+    use clap::ValueEnum;
+    use flute_cli2::groups::settings::{Clearable, UpdateAutofillArgs, build_update_autofill_body};
+
+    fn null_pointers(v: &serde_json::Value, at: String, out: &mut Vec<String>) {
+        match v {
+            serde_json::Value::Null => out.push(at),
+            serde_json::Value::Object(map) => {
+                for (k, child) in map {
+                    null_pointers(child, format!("{at}/{k}"), out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    for clear in Clearable::value_variants() {
+        let args = UpdateAutofillArgs {
+            clear: vec![*clear],
+            ..Default::default()
+        };
+        let body = build_update_autofill_body(&args).unwrap();
+        let mut nulls = Vec::new();
+        null_pointers(&body, String::new(), &mut nulls);
+        assert_eq!(nulls.len(), 1, "{clear:?} sent {body}");
+        let schema =
+            spec::request_param_schema("flute-v2-patch-settings-transaction-autofill", &nulls[0]);
+        let nullable = schema["nullable"] == true
+            || schema["type"]
+                .as_array()
+                .is_some_and(|t| t.contains(&serde_json::json!("null")));
+        assert!(
+            nullable,
+            "{clear:?} nulls {}, which is not nullable",
+            nulls[0]
+        );
+    }
 }

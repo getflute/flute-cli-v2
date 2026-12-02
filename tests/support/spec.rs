@@ -9,10 +9,74 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeSet, HashSet};
 use std::sync::LazyLock;
 
-pub static SPEC: LazyLock<Value> = LazyLock::new(|| {
+/// The published bundle alone, which is what the operation count is of.
+static BUNDLE: LazyLock<Value> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../../docs/reference/openapi-v2.json"))
         .expect("the vendored bundle is not valid JSON")
 });
+
+/// The operations the API serves and the bundle does not document, in the
+/// bundle's own shape.
+static UNDOCUMENTED: LazyLock<Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!(
+        "../../docs/reference/openapi-v2-undocumented.json"
+    ))
+    .expect("the undocumented-operations fragment is not valid JSON")
+});
+
+/// The bundle with the undocumented operations merged in, so a command that
+/// calls one is held to the same checks as every other.
+///
+/// A path the bundle documents, or a component it declares differently, is a
+/// failure: the bundle is the source of truth, and the fragment only fills
+/// what it leaves out.
+pub static SPEC: LazyLock<Value> = LazyLock::new(|| {
+    let mut spec = BUNDLE.clone();
+    for (path, item) in UNDOCUMENTED["paths"].as_object().unwrap() {
+        let paths = spec["paths"].as_object_mut().unwrap();
+        assert!(
+            !paths.contains_key(path),
+            "{path} is in the bundle; delete it from openapi-v2-undocumented.json"
+        );
+        paths.insert(path.clone(), item.clone());
+    }
+    for (kind, members) in UNDOCUMENTED["components"].as_object().unwrap() {
+        let target = spec["components"]
+            .as_object_mut()
+            .unwrap()
+            .entry(kind.clone())
+            .or_insert_with(|| json!({}))
+            .as_object_mut()
+            .unwrap();
+        for (name, schema) in members.as_object().unwrap() {
+            match target.get(name) {
+                Some(declared) => assert_eq!(
+                    declared, schema,
+                    "components/{kind}/{name} differs between the bundle and \
+                     openapi-v2-undocumented.json"
+                ),
+                None => {
+                    target.insert(name.clone(), schema.clone());
+                }
+            }
+        }
+    }
+    spec
+});
+
+/// The non-webhook routes the published bundle documents, without the
+/// undocumented ones merged into [`SPEC`].
+pub fn documented_non_webhook_routes() -> Vec<String> {
+    let mut out = Vec::new();
+    for (path, item) in BUNDLE["paths"].as_object().unwrap() {
+        for (method, op) in item.as_object().unwrap() {
+            if is_http_method(method) && op.is_object() && !is_webhook(path) {
+                out.push(route(method, path));
+            }
+        }
+    }
+    out
+}
 
 /// The bundle rewritten into a dialect `jsonschema` can compile.
 ///
@@ -517,10 +581,10 @@ pub enum Rule {
     /// `required`, `additionalProperties` and every other property's
     /// constraints still apply, so this is narrower than it looks.
     ///
-    /// The keywords are named rather than fixed, because the two rules that
-    /// need this do not relax the same thing: one has a pattern its own
-    /// example fails, the other a minimum its own description contradicts.
-    /// Every named keyword must be present on the property, or the rule is
+    /// The keywords are named rather than fixed, because a property can carry
+    /// a pattern its own example fails or a minimum its own description
+    /// contradicts, and each needs a different keyword dropped. Every named
+    /// keyword must be present on the property, or the rule is
     /// stale.
     RequestFieldConstraint {
         operations: &'static [&'static str],
@@ -562,14 +626,14 @@ pub enum Rule {
 
 /// The operations whose responses are one transaction in the read's shape.
 const SINGLE_TRANSACTION_RESPONSES: &[&str] = &[
-    "flute-v2-get-transactions-transactionId",
+    "flute-v2-get-transactions-transactionid",
     "flute-v2-post-transactions",
-    "flute-v2-post-transactions-transactionId-capture",
-    "flute-v2-post-transactions-transactionId-reversal",
+    "flute-v2-post-transactions-transactionid-capture",
+    "flute-v2-post-transactions-transactionid-reversal",
     "flute-v2-post-transactions-credit",
-    "flute-v2-post-transactions-transactionId-tip-adjustment",
-    "flute-v2-post-transactions-transactionId-ach-hold",
-    "flute-v2-post-transactions-transactionId-ach-release",
+    "flute-v2-post-transactions-transactionid-tip-adjustment",
+    "flute-v2-post-transactions-transactionid-ach-hold",
+    "flute-v2-post-transactions-transactionid-ach-release",
 ];
 
 pub static DIVERGENCES: &[Divergence] = &[
@@ -583,22 +647,20 @@ pub static DIVERGENCES: &[Divergence] = &[
         removal: "published CreateTransactionRequestDto does not require billingAddress",
     },
     Divergence {
-        // `SendReceiptRequestDto.shareBy` is described as an enum of words
-        // and declares a phone-number pattern its own example fails.
-        // The pattern is a copy of the neighbouring `recipient` constraint.
-        //
-        // The CLI sends what the description documents, so the constraint is
-        // dropped from that one property before validation. Everything else in
-        // the body, `recipient` included, still has to validate.
-        name: "the phone-number pattern on SendReceiptRequestDto.shareBy",
+        // `CreateElementsSessionRequestDto.baseAmount` declares
+        // `exclusiveMinimum: 0`, and its own description says a `SaveMethod`
+        // session must send `0`, which the sandbox accepts. The CLI sends
+        // what the description documents, so the bound is dropped from that
+        // one property.
+        name: "the exclusive minimum on an elements session's baseAmount",
         rule: Rule::RequestFieldConstraint {
-            operations: &["flute-v2-post-transactions-transactionId-share-receipt"],
-            pointer: "/shareBy",
-            keywords: &["pattern"],
+            operations: &["flute-v2-post-payment-sessions-elements"],
+            pointer: "/baseAmount",
+            keywords: &["exclusiveMinimum"],
         },
-        evidence: "live_share_receipt_attended",
-        removal: "SendReceiptRequestDto.shareBy declares the enum its description \
-                  documents instead of a phone-number pattern",
+        evidence: "live_payment_session_vault_only_sends_a_zero_amount",
+        removal: "baseAmount on CreateElementsSessionRequestDto permits the zero \
+                  a SaveMethod session sends",
     },
     Divergence {
         // The seven writes declare `PageOfGetTransactionResponseDto`, and
@@ -610,12 +672,12 @@ pub static DIVERGENCES: &[Divergence] = &[
             schema: "GetTransactionResponseDtoFull",
             operations: &[
                 "flute-v2-post-transactions",
-                "flute-v2-post-transactions-transactionId-capture",
-                "flute-v2-post-transactions-transactionId-reversal",
+                "flute-v2-post-transactions-transactionid-capture",
+                "flute-v2-post-transactions-transactionid-reversal",
                 "flute-v2-post-transactions-credit",
-                "flute-v2-post-transactions-transactionId-tip-adjustment",
-                "flute-v2-post-transactions-transactionId-ach-hold",
-                "flute-v2-post-transactions-transactionId-ach-release",
+                "flute-v2-post-transactions-transactionid-tip-adjustment",
+                "flute-v2-post-transactions-transactionid-ach-hold",
+                "flute-v2-post-transactions-transactionid-ach-release",
             ],
         },
         evidence: "live_card_sale_auto_capture",

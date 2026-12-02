@@ -4,6 +4,7 @@ pub mod api_keys;
 pub mod applications;
 pub mod auth;
 pub mod customers;
+pub mod merchants;
 pub mod payment_links;
 pub mod payment_methods;
 pub mod payment_sessions;

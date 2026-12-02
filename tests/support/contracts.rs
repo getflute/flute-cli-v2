@@ -70,6 +70,31 @@ pub fn ok(body: Option<serde_json::Value>) -> ResponseFixture {
     ResponseFixture { status: 200, body }
 }
 
+/// A payment session as the create and the read both answer for it: the
+/// whole session, its hosted page's URL on a Checkout session only.
+fn session(session_type: &str, mode: &str, base: Option<&str>) -> serde_json::Value {
+    let checkout = session_type == "Checkout";
+    json!({
+        "paymentSessionId": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
+        "paymentSessionType": session_type,
+        "paymentSessionStatus": "Created",
+        "paymentSessionMode": mode,
+        "baseAmount": base.map(amount),
+        "currencyCode": "USD",
+        "referenceId": "ORDER-10001",
+        "skipAddressVerification": false,
+        "paymentMethods": {"card": {"enabled": true}},
+        "checkoutUrl": checkout.then_some("https://checkout.example.com/9c1f7a3e"),
+        "returnUrl": null,
+        "pageName": null,
+        "expiresOn": null,
+        "metadata": {},
+        "extraFields": [],
+        "createdOn": "2026-11-13T10:00:00Z",
+        "modifiedOn": "2026-11-13T10:00:00Z",
+        "paymentSessionResult": null})
+}
+
 pub static CONTRACTS: &[Contract] = &[
     // The token endpoint is one of the bundle's operations, not an extra. It
     // needs no command: the client obtains a bearer on every authenticated
@@ -82,11 +107,12 @@ pub static CONTRACTS: &[Contract] = &[
             name: "default",
             exchange: || Exchange {
                 request: req("GET", "/v2/ping"),
-                // 200 with no body; the harness rejects an invented one.
-                response: ResponseFixture {
-                    status: 200,
-                    body: None,
-                },
+                response: ok(Some(json!({
+                    "authenticated": true,
+                    "accountType": "Merchant",
+                    "accountId": "8db2ff47-b143-4adb-ab58-a11111111111",
+                    "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
+                    "isSandbox": true}))),
             },
             live: Live::Test("live_ping_succeeds"),
         }],
@@ -112,7 +138,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-get-customers-customerId",
+        operation_id: "flute-v2-get-customers-customerid",
         route: "GET /v2/customers/{customerId}",
         mapping: Mapping::Command("customers get"),
         variants: &[Variant {
@@ -154,7 +180,7 @@ pub static CONTRACTS: &[Contract] = &[
                             "email": "ada@example.com",
                             "mobilePhoneNumber": "+14155552309",
                             "billingAddress": {"city": "Austin", "stateCode": "TX"},
-                            "lastTransactionDate": "2026-05-29T22:04:31.771Z",
+                            "lastTransactionOn": "2026-05-29T22:04:31.771Z",
                             "paymentMethodsCount": 1}],
                         "pageInfo": {
                             "pageIndex": 0, "pageSize": 20, "totalItems": 1,
@@ -170,8 +196,8 @@ pub static CONTRACTS: &[Contract] = &[
                             ("pageIndex".into(), "1".into()),
                             ("pageSize".into(), "5".into()),
                             ("email".into(), "ada@example.com".into()),
-                            ("asc".into(), "false".into()),
-                            ("orderBy".into(), "lastName".into()),
+                            ("sortOrder".into(), "desc".into()),
+                            ("sortBy".into(), "lastName".into()),
                         ],
                         ..req("GET", "/v2/customers")
                     },
@@ -186,7 +212,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-patch-customers-customerId",
+        operation_id: "flute-v2-patch-customers-customerid",
         route: "PATCH /v2/customers/{customerId}",
         mapping: Mapping::Command("customers update"),
         variants: &[Variant {
@@ -206,17 +232,20 @@ pub static CONTRACTS: &[Contract] = &[
                         "/v2/customers/8db2ff47-b143-4adb-ab58-a11111111111",
                     )
                 },
-                // 200 with no body; the harness rejects an invented one.
-                response: ResponseFixture {
-                    status: 200,
-                    body: None,
-                },
+                response: ok(Some(json!({
+                    "customerId": "8db2ff47-b143-4adb-ab58-a11111111111",
+                    "firstName": "Ada",
+                    "lastName": "Lovelace",
+                    "companyName": "Analytical Engines",
+                    "email": "ada@example.com",
+                    "billingAddress": {"city": "Austin", "stateCode": "TX"},
+                    "paymentMethods": []}))),
             },
             live: Live::Test("live_customer_update_then_delete"),
         }],
     },
     Contract {
-        operation_id: "flute-v2-delete-customers-customerId",
+        operation_id: "flute-v2-delete-customers-customerid",
         route: "DELETE /v2/customers/{customerId}",
         mapping: Mapping::Command("customers delete"),
         variants: &[Variant {
@@ -233,7 +262,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -253,14 +282,16 @@ pub static CONTRACTS: &[Contract] = &[
                         "items": [{
                             "paymentMethodId": "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b",
                             "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
-                            "name": "My Visa Card",
-                            "type": "Card",
+                            "paymentMethodName": "My Visa Card",
+                            "paymentMethodType": "Card",
                             "isDefault": true,
                             "createdOn": "2026-01-15T10:30:00.000Z",
-                            "card": {
-                                "cardMask": "************1111",
+                            "cardDetails": {
+                                "maskedCardNumber": "************1111",
+                                "cardNumberLast4": "1111",
                                 "expirationMonth": 12,
                                 "expirationYear": 2033,
+                                "cardBrand": "Visa",
                                 "cardTokenType": "Local"}}],
                         "pageInfo": {
                             "pageIndex": 0, "pageSize": 20, "totalItems": 1,
@@ -290,7 +321,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-payment-methods-paymentMethodId",
+        operation_id: "flute-v2-get-payment-methods-paymentmethodid",
         route: "GET /v2/payment-methods/{paymentMethodId}",
         mapping: Mapping::Command("payment-methods get"),
         // Two requests, not one shape with two responses: a card and an ACH
@@ -313,14 +344,16 @@ pub static CONTRACTS: &[Contract] = &[
                     response: ok(Some(json!({
                         "paymentMethodId": "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b",
                         "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
-                        "name": "My Visa Card",
-                        "type": "Card",
+                        "paymentMethodName": "My Visa Card",
+                        "paymentMethodType": "Card",
                         "isDefault": true,
                         "createdOn": "2026-01-15T10:30:00.000Z",
-                        "card": {
-                            "cardMask": "************1111",
+                        "cardDetails": {
+                            "maskedCardNumber": "************1111",
+                            "cardNumberLast4": "1111",
                             "expirationMonth": 12,
                             "expirationYear": 2033,
+                            "cardBrand": "Visa",
                             "cardTokenType": "Local"}}))),
                 },
                 live: Live::Test("live_payment_method_add_card_get_delete"),
@@ -338,22 +371,18 @@ pub static CONTRACTS: &[Contract] = &[
                             "/v2/payment-methods/6bbfbe3e-04dd-41cd-82bf-1466e0159007",
                         )
                     },
-                    // `type` is "ACH" here, not the "ElectronicCheck" the
-                    // operation's own ACH example uses: the declared enum is
-                    // exactly Card, ACH and Cash, so the example contradicts
-                    // its own schema. `live_payment_method_type_matches_the_
-                    // declared_enum` is what can settle which is wrong.
                     response: ok(Some(json!({
                         "paymentMethodId": "6bbfbe3e-04dd-41cd-82bf-1466e0159007",
                         "customerId": null,
-                        "name": "Acme Bus Savings",
-                        "type": "ACH",
+                        "paymentMethodName": "Acme Bus Savings",
+                        "paymentMethodType": "ACH",
                         "isDefault": false,
                         "createdOn": "2026-02-01T09:00:00.000Z",
-                        "card": null,
-                        "ach": {
-                            "accountNumber": "****6789",
-                            "routingNumber": "021000021",
+                        "cardDetails": null,
+                        "achDetails": {
+                            "maskedAccountNumber": "****6789",
+                            "accountNumberLast2": "89",
+                            "accountRoutingNumber": "021000021",
                             "accountType": "Checking",
                             "accountHolderType": "Business",
                             "taxId": "***-**-6789",
@@ -364,8 +393,8 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-payment-methods-cards",
-        route: "POST /v2/payment-methods/cards",
+        operation_id: "flute-v2-post-payment-methods-card",
+        route: "POST /v2/payment-methods/card",
         mapping: Mapping::Command("payment-methods add-card"),
         variants: &[
             Variant {
@@ -373,10 +402,12 @@ pub static CONTRACTS: &[Contract] = &[
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
+                            "paymentMethodName": "My Visa Card",
                             "cardNumber": "4111111111111111",
+                            "securityCode": "123",
                             "expirationMonth": 12,
                             "expirationYear": 2033})),
-                        ..req("POST", "/v2/payment-methods/cards")
+                        ..req("POST", "/v2/payment-methods/card")
                     },
                     response: ok(Some(
                         json!({"paymentMethodId": "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b"}),
@@ -389,13 +420,13 @@ pub static CONTRACTS: &[Contract] = &[
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
+                            "paymentMethodName": "My Visa Card",
                             "cardNumber": "4111111111111111",
                             "securityCode": "123",
                             "expirationMonth": 12,
                             "expirationYear": 2033,
-                            "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
-                            "paymentName": "My Visa Card"})),
-                        ..req("POST", "/v2/payment-methods/cards")
+                            "customerId": "588f57a5-fe6a-4844-851e-e98914e81980"})),
+                        ..req("POST", "/v2/payment-methods/card")
                     },
                     response: ok(Some(
                         json!({"paymentMethodId": "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b"}),
@@ -411,13 +442,14 @@ pub static CONTRACTS: &[Contract] = &[
         mapping: Mapping::Command("payment-methods add-ach"),
         variants: &[
             Variant {
-                // The four the schema requires, and nothing else — the ACH
+                // The five the schema requires, and nothing else — the ACH
                 // shape is where the unfamiliar required fields are.
                 name: "required only",
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
-                            "routingNumber": "021000021",
+                            "paymentMethodName": "Personal Checking",
+                            "accountRoutingNumber": "021000021",
                             "accountNumber": "123456789",
                             "accountHolderType": "Personal",
                             "accountType": "Checking"})),
@@ -434,13 +466,13 @@ pub static CONTRACTS: &[Contract] = &[
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
-                            "routingNumber": "021000021",
+                            "paymentMethodName": "Business Savings",
+                            "accountRoutingNumber": "021000021",
                             "accountNumber": "123456789",
                             "accountHolderType": "Business",
                             "accountType": "Savings",
                             "taxId": "123456789",
                             "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
-                            "name": "Business Savings",
                             "companyName": "Analytical Engines"})),
                         ..req("POST", "/v2/payment-methods/ach")
                     },
@@ -453,7 +485,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-patch-payment-methods-paymentMethodId",
+        operation_id: "flute-v2-patch-payment-methods-paymentmethodid",
         route: "PATCH /v2/payment-methods/{paymentMethodId}",
         mapping: Mapping::Command("payment-methods update"),
         variants: &[Variant {
@@ -464,22 +496,22 @@ pub static CONTRACTS: &[Contract] = &[
                         "paymentMethodId".into(),
                         "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b".into(),
                     )],
-                    body: Some(json!({"paymentName": "After"})),
+                    body: Some(json!({"paymentMethodName": "After"})),
                     ..req(
                         "PATCH",
                         "/v2/payment-methods/6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b",
                     )
                 },
-                response: ResponseFixture {
-                    status: 200,
-                    body: None,
-                },
+                response: ok(Some(json!({
+                    "paymentMethodId": "6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b",
+                    "paymentMethodName": "After",
+                    "paymentMethodType": "Card"}))),
             },
             live: Live::Test("live_payment_method_update_name"),
         }],
     },
     Contract {
-        operation_id: "flute-v2-delete-payment-methods-paymentMethodId",
+        operation_id: "flute-v2-delete-payment-methods-paymentmethodid",
         route: "DELETE /v2/payment-methods/{paymentMethodId}",
         mapping: Mapping::Command("payment-methods delete"),
         variants: &[Variant {
@@ -496,7 +528,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -504,7 +536,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-payment-methods-paymentMethodId-set-default",
+        operation_id: "flute-v2-post-payment-methods-paymentmethodid-set-default",
         route: "POST /v2/payment-methods/{paymentMethodId}/set-default",
         mapping: Mapping::Command("payment-methods set-default"),
         variants: &[Variant {
@@ -528,7 +560,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -748,7 +780,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-transactions-transactionId",
+        operation_id: "flute-v2-get-transactions-transactionid",
         route: "GET /v2/transactions/{transactionId}",
         mapping: Mapping::Command("transactions get"),
         variants: &[Variant {
@@ -768,7 +800,15 @@ pub static CONTRACTS: &[Contract] = &[
                     "transactionId": "90d084d6-55b8-4fb8-b658-861534d07f9a",
                     "transactionStatus": "Captured",
                     "processedAmount": amount("10.50"),
-                    "currencyCode": "USD"}))),
+                    "currencyCode": "USD",
+                    "refundDetails": {
+                        "refundedAmount": amount("0"),
+                        "availableRefundAmount": amount("10.50"),
+                        "isFullyRefunded": false},
+                    "extraFields": [{
+                        "extraFieldId": "5e7a9c1b-3d2f-4b8e-a6c4-0f9e8d7c6b5a",
+                        "name": "Invoice number",
+                        "value": "INV-1001"}]}))),
             },
             live: Live::Test("live_card_sale_auto_capture"),
         }],
@@ -822,10 +862,6 @@ pub static CONTRACTS: &[Contract] = &[
                                 "customerId".into(),
                                 "588f57a5-fe6a-4844-851e-e98914e81980".into(),
                             ),
-                            (
-                                "merchantId".into(),
-                                "8db2ff47-b143-4adb-ab58-a11111111111".into(),
-                            ),
                             ("minAmount".into(), "1.00".into()),
                             ("maxAmount".into(), "999.99".into()),
                             ("referenceId".into(), "ref-1".into()),
@@ -841,7 +877,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-capture",
+        operation_id: "flute-v2-post-transactions-transactionid-capture",
         route: "POST /v2/transactions/{transactionId}/capture",
         mapping: Mapping::Command("transactions capture"),
         variants: &[
@@ -904,7 +940,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-reversal",
+        operation_id: "flute-v2-post-transactions-transactionid-reversal",
         route: "POST /v2/transactions/{transactionId}/reversal",
         mapping: Mapping::Command("transactions reversal"),
         // One endpoint detects the settled state server-side, so a void and a
@@ -959,7 +995,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-tip-adjustment",
+        operation_id: "flute-v2-post-transactions-transactionid-tip-adjustment",
         route: "POST /v2/transactions/{transactionId}/tip-adjustment",
         mapping: Mapping::Command("transactions tip-adjust"),
         variants: &[
@@ -1010,7 +1046,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-ach-hold",
+        operation_id: "flute-v2-post-transactions-transactionid-ach-hold",
         route: "POST /v2/transactions/{transactionId}/ach-hold",
         mapping: Mapping::Command("transactions ach-hold"),
         variants: &[Variant {
@@ -1045,7 +1081,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-ach-release",
+        operation_id: "flute-v2-post-transactions-transactionid-ach-release",
         route: "POST /v2/transactions/{transactionId}/ach-release",
         mapping: Mapping::Command("transactions ach-release"),
         variants: &[Variant {
@@ -1077,7 +1113,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-transactions-transactionId-share-receipt",
+        operation_id: "flute-v2-post-transactions-transactionid-share-receipt",
         route: "POST /v2/transactions/{transactionId}/share-receipt",
         mapping: Mapping::Command("transactions share-receipt"),
         variants: &[Variant {
@@ -1097,9 +1133,8 @@ pub static CONTRACTS: &[Contract] = &[
                         "/v2/transactions/90d084d6-55b8-4fb8-b658-861534d07f9a/share-receipt",
                     )
                 },
-                // 200 with no body; the harness rejects an invented one.
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -1110,20 +1145,21 @@ pub static CONTRACTS: &[Contract] = &[
         operation_id: "flute-v2-post-transactions-calculate-amount",
         route: "POST /v2/transactions/calculate-amount",
         mapping: Mapping::Command("transactions calculate-amount"),
-        variants: &[Variant {
-            name: "default",
-            exchange: || Exchange {
-                request: RequestFixture {
-                    body: Some(json!({
+        variants: &[
+            Variant {
+                name: "default",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
                         "baseAmount": amount("100.00"),
                         "currencyCode": "USD",
                         "pricingType": "Card",
                         "tipAmount": amount("15.00"),
                         "discountAmount": amount("5.00"),
                         "surchargeRate": amount("0.0300")})),
-                    ..req("POST", "/v2/transactions/calculate-amount")
-                },
-                response: ok(Some(json!({
+                        ..req("POST", "/v2/transactions/calculate-amount")
+                    },
+                    response: ok(Some(json!({
                     "currencyCode": "USD",
                     "zeroCostProcessingOption": "Surcharge",
                     "pricingType": "Card",
@@ -1132,9 +1168,35 @@ pub static CONTRACTS: &[Contract] = &[
                         "surchargeAmount": amount("3.50"),
                         "tipAmount": amount("15.00"),
                         "totalAmount": amount("118.50")}}))),
+                },
+                live: Live::Test("live_calculate_amount"),
             },
-            live: Live::Test("live_calculate_amount"),
-        }],
+            Variant {
+                // Tax is `taxMode` with exactly one of `taxRate` or `taxAmount`;
+                // each method in the answer reports the tax it applied.
+                name: "tax",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                        "baseAmount": amount("100.00"),
+                        "taxMode": "Exclusive",
+                        "taxRate": amount("8.25")})),
+                        ..req("POST", "/v2/transactions/calculate-amount")
+                    },
+                    response: ok(Some(json!({
+                    "currencyCode": "USD",
+                    "zeroCostProcessingOption": "Surcharge",
+                    "zeroCostProcessingRate": amount("3.5"),
+                    "pricingType": "Card",
+                    "creditCard": {
+                        "baseAmount": amount("100.00"),
+                        "taxRate": amount("8.25"),
+                        "taxAmount": amount("8.25"),
+                        "totalAmount": amount("108.25")}}))),
+                },
+                live: Live::Test("live_calculate_amount_with_tax"),
+            },
+        ],
     },
     Contract {
         operation_id: "flute-v2-post-transactions-credit",
@@ -1394,7 +1456,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-pos-transactions-posTransactionId",
+        operation_id: "flute-v2-get-pos-transactions-postransactionid",
         route: "GET /v2/pos/transactions/{posTransactionId}",
         mapping: Mapping::Command("pos get"),
         variants: &[
@@ -1506,7 +1568,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-post-pos-transactions-posTransactionId-cancel",
+        operation_id: "flute-v2-post-pos-transactions-postransactionid-cancel",
         route: "POST /v2/pos/transactions/{posTransactionId}/cancel",
         mapping: Mapping::Command("pos cancel"),
         variants: &[Variant {
@@ -1534,7 +1596,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-pos-transactions-posTransactionId-print-receipt",
+        operation_id: "flute-v2-post-pos-transactions-postransactionid-print-receipt",
         route: "POST /v2/pos/transactions/{posTransactionId}/print-receipt",
         mapping: Mapping::Command("pos print-receipt"),
         variants: &[Variant {
@@ -1553,7 +1615,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -1614,7 +1676,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-terminals-terminalId-status",
+        operation_id: "flute-v2-get-terminals-terminalid-status",
         route: "GET /v2/terminals/{terminalId}/status",
         mapping: Mapping::Command("terminals status"),
         variants: &[Variant {
@@ -1766,54 +1828,54 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-get-settings-payment-config",
-        route: "GET /v2/settings/payment-config",
+        operation_id: "flute-v2-get-settings-payment-configuration",
+        route: "GET /v2/settings/payment-configuration",
         mapping: Mapping::Command("settings payment-config"),
         variants: &[Variant {
             name: "default",
             exchange: || Exchange {
-                request: req("GET", "/v2/settings/payment-config"),
+                request: req("GET", "/v2/settings/payment-configuration"),
                 response: ok(Some(json!({
+                    "merchantId": "6b0f2a51-0c4e-4f7a-9d3b-a22222222222",
+                    "merchantCompanyName": "Analytical Engines",
+                    "currencyCode": "USD",
+                    "mccCode": "5411",
+                    "mccDescription": "Grocery Stores, Supermarkets",
+                    "maxTransactionAmount": amount("10000.00"),
                     "zeroCostProcessingOption": "None",
-                    "defaultTipsOptions": [amount("10"), amount("15"), amount("20")],
                     "defaultSurchargeRate": amount("1.5"),
+                    "isTipsEnabled": true,
+                    "defaultTipOptions": [amount("10"), amount("15"), amount("20")],
                     "availableCurrencies": ["USD"],
                     "availableCardTypes": ["Visa", "MasterCard"],
                     "availableTransactionTypes": ["Sale", "Refund"],
-                    "isTipsEnabled": true,
+                    "addressVerification": {"isEnabled": true, "profile": "Strict"},
                     "availablePaymentProcessors": [{
                         "paymentProcessorId": "8db2ff47-b143-4adb-ab58-a11111111111",
                         "processorName": "TSYS",
+                        "processorType": "Tsys",
                         "isDefault": true,
-                        "type": "Tsys",
-                        "settlementBatchTimeSlots": [{
-                            "hours": 2, "minutes": 10,
-                            "timezoneName": "America/New_York"}]}],
-                    "addressVerificationServiceOptions": {
-                        "isEnabled": true, "profile": "Strict"},
-                    "isCustomerCardSavingByTerminalEnabled": true,
-                    "companyName": "Analytical Engines",
-                    "mccCode": "5411",
-                    "currency": "USD",
-                    "maxTransactionAmount": amount("10000.00")}))),
+                        "settlementBatchSchedule": [{
+                            "scheduledHour": 2, "scheduledMinute": 10,
+                            "timezoneId": "America/New_York"}]}]}))),
             },
             live: Live::Test("live_settings_payment_config_lists_the_processor_ids"),
         }],
     },
     Contract {
-        operation_id: "flute-v2-get-settings-contact-information",
-        route: "GET /v2/settings/contact-information",
+        operation_id: "flute-v2-get-settings-locations",
+        route: "GET /v2/settings/locations",
         mapping: Mapping::Command("settings contact-info"),
         variants: &[Variant {
             name: "default",
             exchange: || Exchange {
-                request: req("GET", "/v2/settings/contact-information"),
+                request: req("GET", "/v2/settings/locations"),
                 response: ok(Some(json!({
-                    "contactInfos": [{
-                        "contactInfoId": "8d638f27-1a16-4f1b-92fe-0ea16d4a6461",
+                    "items": [{
+                        "locationId": "8d638f27-1a16-4f1b-92fe-0ea16d4a6461",
                         "addressName": "Main Office",
                         "email": "contact@example.com",
-                        "mobilePhoneNumber": "+14155552309",
+                        "phoneNumber": "+14155552309",
                         "isMainAddress": true,
                         "isDefaultAddress": true,
                         "addressLine1": "1 Main St",
@@ -1838,11 +1900,11 @@ pub static CONTRACTS: &[Contract] = &[
                     "level3Settings": {
                         "product": {
                             "productName": "Office Supplies",
-                            "code": "OFF001",
+                            "productCode": "OFF001",
                             "unitPrice": amount("25.00"),
                             "measurementUnit": "pcs",
                             "quantity": amount("10"),
-                            "discountPercentage": amount("5")},
+                            "discountRate": amount("5")},
                         "shippingChargeRate": amount("5"),
                         "dutyChargeRate": amount("2.5")}}))),
             },
@@ -1864,10 +1926,8 @@ pub static CONTRACTS: &[Contract] = &[
                         body: Some(json!({"level2Settings": {"taxRate": amount("7.25")}})),
                         ..req("PATCH", "/v2/settings/transaction-autofill")
                     },
-                    response: ResponseFixture {
-                        status: 200,
-                        body: None,
-                    },
+                    response: ok(Some(json!({
+                        "level2Settings": {"taxRate": amount("7.25")}}))),
                 },
                 live: Live::Test("live_settings_update_autofill_round_trip"),
             },
@@ -1882,17 +1942,25 @@ pub static CONTRACTS: &[Contract] = &[
                                 "dutyChargeRate": amount("2.5"),
                                 "product": {
                                     "productName": "Office Supplies",
-                                    "code": "OFF001",
+                                    "productCode": "OFF001",
                                     "measurementUnit": "pcs",
                                     "unitPrice": amount("25.00"),
                                     "quantity": amount("10.0"),
-                                    "discountPercentage": amount("5.0")}}})),
+                                    "discountRate": amount("5.0")}}})),
                         ..req("PATCH", "/v2/settings/transaction-autofill")
                     },
-                    response: ResponseFixture {
-                        status: 200,
-                        body: None,
-                    },
+                    response: ok(Some(json!({
+                        "level2Settings": {"taxRate": amount("8.5")},
+                        "level3Settings": {
+                            "shippingChargeRate": amount("5.0"),
+                            "dutyChargeRate": amount("2.5"),
+                            "product": {
+                                "productName": "Office Supplies",
+                                "productCode": "OFF001",
+                                "measurementUnit": "pcs",
+                                "unitPrice": amount("25.00"),
+                                "quantity": amount("10.0"),
+                                "discountRate": amount("5.0")}}}))),
                 },
                 live: Live::Test("live_settings_update_autofill_round_trip"),
             },
@@ -2030,7 +2098,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-payment-links-paymentLinkId",
+        operation_id: "flute-v2-get-payment-links-paymentlinkid",
         route: "GET /v2/payment-links/{paymentLinkId}",
         mapping: Mapping::Command("payment-links get"),
         variants: &[Variant {
@@ -2119,7 +2187,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-patch-payment-links-paymentLinkId",
+        operation_id: "flute-v2-patch-payment-links-paymentlinkid",
         route: "PATCH /v2/payment-links/{paymentLinkId}",
         mapping: Mapping::Command("payment-links update"),
         variants: &[
@@ -2182,7 +2250,7 @@ pub static CONTRACTS: &[Contract] = &[
         ],
     },
     Contract {
-        operation_id: "flute-v2-delete-payment-links-paymentLinkId",
+        operation_id: "flute-v2-delete-payment-links-paymentlinkid",
         route: "DELETE /v2/payment-links/{paymentLinkId}",
         mapping: Mapping::Command("payment-links delete"),
         variants: &[Variant {
@@ -2208,7 +2276,7 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-payment-links-paymentLinkId-share",
+        operation_id: "flute-v2-post-payment-links-paymentlinkid-share",
         route: "POST /v2/payment-links/{paymentLinkId}/share",
         mapping: Mapping::Command("payment-links share"),
         variants: &[Variant {
@@ -2240,58 +2308,32 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-payment-sessions",
-        route: "POST /v2/payment-sessions",
+        operation_id: "flute-v2-post-payment-sessions-checkout",
+        route: "POST /v2/payment-sessions/checkout",
         mapping: Mapping::Command("payment-sessions create"),
         variants: &[
             Variant {
-                // `CreatePaymentSessionRequestDto` declares **nothing**
-                // required, and an absent `amount` is documented as a
+                // `CreateCheckoutSessionRequestDto` declares **nothing**
+                // required, and an absent `baseAmount` is documented as a
                 // flexible-amount session set at checkout — so an empty body
                 // is the smallest legal request this endpoint takes.
                 name: "flexible amount",
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({})),
-                        ..req("POST", "/v2/payment-sessions")
+                        ..req("POST", "/v2/payment-sessions/checkout")
                     },
-                    response: ok(Some(json!({
-                        "id": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
-                        "paymentMethods": {"card": {"enabled": true}}}))),
+                    response: ok(Some(session("Checkout", "Payment", None))),
                 },
                 live: Live::Test("live_payment_session_with_no_amount_is_flexible"),
-            },
-            Variant {
-                // A vault-only session, where the documented rule is that the
-                // amount must be **exactly zero** rather than absent.
-                name: "vault only",
-                exchange: || Exchange {
-                    request: RequestFixture {
-                        body: Some(json!({
-                            "mode": "SaveMethod",
-                            "amount": amount("0"),
-                            "customerHandling": "CreateCustomer"})),
-                        ..req("POST", "/v2/payment-sessions")
-                    },
-                    response: ok(Some(json!({
-                        "id": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
-                        "paymentMethods": {"card": {"enabled": true}}}))),
-                },
-                live: Live::Test("live_payment_session_vault_only_sends_a_zero_amount"),
             },
             Variant {
                 name: "fully specified",
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
-                            "mode": "PaymentAndSave",
-                            // Not the schema's own example of 64.99: `amount`
-                            // declares `multipleOf: 0.01`, which a float
-                            // validator applies unevenly, and 64.99 is one of
-                            // the values it rejects. The CLI sends what it is
-                            // given either way; the fixture picks an amount
-                            // whose conformance says something about the CLI.
-                            "amount": amount("25.00"),
+                            "paymentSessionMode": "PaymentAndSave",
+                            "baseAmount": amount("25.00"),
                             "tipAmount": amount("14.50"),
                             "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
                             "customerHandling": "TokenOnly",
@@ -2299,9 +2341,7 @@ pub static CONTRACTS: &[Contract] = &[
                             "returnUrl": "https://example.com/done",
                             "skipAddressVerification": true,
                             "pageName": "Analytical Engines checkout",
-                            "paymentNotes": "Repair deposit",
-                            "afterCompletionMessage": "Thank you.",
-                            "expiresAt": "2027-02-19T20:24:52.934Z",
+                            "expiresOn": "2027-02-19T20:24:52.934Z",
                             "metadata": {"orderId": "9921"},
                             "paymentMethods": {
                                 "card": {
@@ -2310,13 +2350,9 @@ pub static CONTRACTS: &[Contract] = &[
                                 "ach": {
                                     "enabled": true,
                                     "processorId": "6bbfbe3e-04dd-41cd-82bf-1466e0159007"}}})),
-                        ..req("POST", "/v2/payment-sessions")
+                        ..req("POST", "/v2/payment-sessions/checkout")
                     },
-                    response: ok(Some(json!({
-                        "id": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
-                        "paymentMethods": {
-                            "card": {"enabled": true},
-                            "ach": {"enabled": true}}}))),
+                    response: ok(Some(session("Checkout", "PaymentAndSave", Some("25.00")))),
                 },
                 live: Live::Test("live_payment_session_metadata_round_trip"),
             },
@@ -2325,14 +2361,12 @@ pub static CONTRACTS: &[Contract] = &[
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
-                            "amount": amount("20.00"),
+                            "baseAmount": amount("20.00"),
                             "taxRate": amount("5"),
                             "taxMode": "Exclusive"})),
-                        ..req("POST", "/v2/payment-sessions")
+                        ..req("POST", "/v2/payment-sessions/checkout")
                     },
-                    response: ok(Some(json!({
-                        "id": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
-                        "paymentMethods": {"card": {"enabled": true}}}))),
+                    response: ok(Some(session("Checkout", "Payment", Some("20.00")))),
                 },
                 live: Live::Skip("no live scenario sends these fields yet"),
             },
@@ -2341,26 +2375,58 @@ pub static CONTRACTS: &[Contract] = &[
                 exchange: || Exchange {
                     request: RequestFixture {
                         body: Some(json!({
-                            "amount": amount("20.00"),
+                            "baseAmount": amount("20.00"),
                             "paymentMethods": {"ach": {"enabled": true, "fasterProcessing": true}}})),
-                        ..req("POST", "/v2/payment-sessions")
+                        ..req("POST", "/v2/payment-sessions/checkout")
                     },
-                    response: ok(Some(json!({
-                        "id": "9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
-                        "paymentMethods": {"ach": {"enabled": true}}}))),
+                    response: ok(Some(session("Checkout", "Payment", Some("20.00")))),
                 },
                 live: Live::Skip("the sandbox merchant's ACH settings refuse faster processing"),
             },
         ],
     },
     Contract {
-        operation_id: "flute-v2-get-payment-sessions-paymentSessionId",
+        operation_id: "flute-v2-post-payment-sessions-elements",
+        route: "POST /v2/payment-sessions/elements",
+        mapping: Mapping::Command("payment-sessions create"),
+        variants: &[
+            Variant {
+                name: "default",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                            "baseAmount": amount("20.00"),
+                            "referenceId": "ORDER-10002"})),
+                        ..req("POST", "/v2/payment-sessions/elements")
+                    },
+                    response: ok(Some(session("Elements", "Payment", Some("20.00")))),
+                },
+                live: Live::Test("live_payment_session_elements_has_no_checkout_url"),
+            },
+            Variant {
+                // A vault-only session is an Elements session: Checkout
+                // refuses `SaveMethod`. Its amount is **exactly zero** rather
+                // than absent.
+                name: "vault only",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        body: Some(json!({
+                            "paymentSessionMode": "SaveMethod",
+                            "baseAmount": amount("0"),
+                            "customerHandling": "CreateCustomer"})),
+                        ..req("POST", "/v2/payment-sessions/elements")
+                    },
+                    response: ok(Some(session("Elements", "SaveMethod", Some("0")))),
+                },
+                live: Live::Test("live_payment_session_vault_only_sends_a_zero_amount"),
+            },
+        ],
+    },
+    Contract {
+        operation_id: "flute-v2-get-payment-sessions-paymentsessionid",
         route: "GET /v2/payment-sessions/{paymentSessionId}",
         mapping: Mapping::Command("payment-sessions get"),
         variants: &[Variant {
-            // `GetPaymentSessionResponseDto` declares no identifier of any
-            // kind, so a read cannot be correlated back to the session that
-            // was read. The fixture carries what the schema declares.
             name: "default",
             exchange: || Exchange {
                 request: RequestFixture {
@@ -2373,33 +2439,18 @@ pub static CONTRACTS: &[Contract] = &[
                         "/v2/payment-sessions/9c1f7a3e-2b58-4d06-8e93-4a5b6c7d8e90",
                     )
                 },
-                response: ok(Some(json!({
-                    "status": "Created",
-                    "mode": "Payment",
-                    "skipAddressVerification": false,
-                    "customerId": "588f57a5-fe6a-4844-851e-e98914e81980",
-                    "referenceId": "ORDER-10001",
-                    "tipAmount": amount("14.50"),
-                    "returnUrl": "https://example.com/done",
-                    "pageName": "Analytical Engines checkout",
-                    "paymentNotes": "Repair deposit",
-                    "afterCompletionMessage": "Thank you.",
-                    "expiresAt": "2027-02-19T20:24:52.934Z",
-                    "surchargeAmount": amount("1.95"),
-                    "metadata": {"orderId": "9921"},
-                    "paymentMethods": {"card": {"enabled": true}}}))),
+                response: ok(Some(session("Checkout", "Payment", Some("25.00")))),
             },
-            live: Live::Test("live_payment_session_get_carries_no_identifier"),
+            live: Live::Test("live_payment_session_get_reads_the_session"),
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-payment-sessions-paymentSessionId-cancel",
+        operation_id: "flute-v2-post-payment-sessions-paymentsessionid-cancel",
         route: "POST /v2/payment-sessions/{paymentSessionId}/cancel",
         mapping: Mapping::Command("payment-sessions cancel"),
         variants: &[Variant {
-            // No request body, 200 with no response body, and the one
-            // destructive verb in the API that is neither a delete nor a
-            // revoke.
+            // No request body, 204, and the one destructive verb in the API
+            // that is neither a delete nor a revoke.
             name: "default",
             exchange: || Exchange {
                 request: RequestFixture {
@@ -2413,7 +2464,7 @@ pub static CONTRACTS: &[Contract] = &[
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
@@ -2423,8 +2474,8 @@ pub static CONTRACTS: &[Contract] = &[
         }],
     },
     Contract {
-        operation_id: "flute-v2-post-api-keys",
-        route: "POST /v2/api-keys",
+        operation_id: "flute-v2-post-partner-api-keys",
+        route: "POST /v2/partner/api-keys",
         mapping: Mapping::Command("api-keys create"),
         variants: &[Variant {
             // Both fields are required, so there is one request shape. The
@@ -2436,58 +2487,72 @@ pub static CONTRACTS: &[Contract] = &[
                     body: Some(json!({
                         "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
                         "apiKeyName": "Production API Key"})),
-                    ..req("POST", "/v2/api-keys")
+                    ..req("POST", "/v2/partner/api-keys")
                 },
                 response: ok(Some(json!({
                     "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
-                    "clientSecret": "1f80d6e1-9901-48b6-a862-6cfad1612e99"}))),
+                    "clientSecret": "1f80d6e1-9901-48b6-a862-6cfad1612e99",
+                    "apiKeyName": "Production API Key",
+                    "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
+                    "createdOn": "2026-11-13T10:00:00Z"}))),
             },
             live: Live::Test("live_api_key_create_list_revoke"),
         }],
     },
     Contract {
-        operation_id: "flute-v2-get-api-keys",
-        route: "GET /v2/api-keys",
+        operation_id: "flute-v2-get-partner-api-keys",
+        route: "GET /v2/partner/api-keys",
         mapping: Mapping::Command("api-keys list"),
         variants: &[
             Variant {
-                // **Not paginated.** `GetApiKeysResponseDto` declares one
-                // property, `apiKeys`, and no `pageInfo` — so there is no
-                // page query to send and none to report.
                 name: "every key",
                 exchange: || Exchange {
-                    request: req("GET", "/v2/api-keys"),
+                    request: req("GET", "/v2/partner/api-keys"),
                     response: ok(Some(json!({
-                        "apiKeys": [{
+                        "items": [{
                             "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
                             "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
-                            "apiKeyName": "Production API Key"}]}))),
+                            "apiKeyName": "Production API Key",
+                            "createdOn": "2026-11-13T10:00:00Z",
+                            "lastUsedOn": null}],
+                        "pageInfo": {"pageIndex": 0, "pageSize": 20, "totalItems": 1,
+                                     "totalPages": 1, "hasMore": false}}))),
                 },
                 live: Live::Test("live_api_key_list_without_a_merchant_filter"),
             },
             Variant {
-                name: "for one merchant",
+                name: "filtered and paged",
                 exchange: || Exchange {
                     request: RequestFixture {
-                        query: vec![(
-                            "merchantId".into(),
-                            "8db2ff47-b143-4adb-ab58-a11111111111".into(),
-                        )],
-                        ..req("GET", "/v2/api-keys")
+                        query: vec![
+                            ("pageIndex".into(), "0".into()),
+                            ("pageSize".into(), "5".into()),
+                            ("sortOrder".into(), "desc".into()),
+                            ("sortBy".into(), "lastUsedOn".into()),
+                            (
+                                "merchantId".into(),
+                                "8db2ff47-b143-4adb-ab58-a11111111111".into(),
+                            ),
+                        ],
+                        ..req("GET", "/v2/partner/api-keys")
                     },
                     response: ok(Some(json!({
-                        "apiKeys": [{
+                        "items": [{
                             "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
                             "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
-                            "apiKeyName": "Production API Key"}]}))),
+                            "apiKeyName": "Production API Key",
+                            "createdOn": "2026-11-13T10:00:00Z",
+                            "lastUsedOn": null}],
+                        "pageInfo": {"pageIndex": 0, "pageSize": 5, "totalItems": 1,
+                                     "totalPages": 1, "hasMore": false}}))),
                 },
                 live: Live::Test("live_api_key_create_list_revoke"),
             },
         ],
     },
     Contract {
-        operation_id: "flute-v2-delete-api-keys-clientId",
-        route: "DELETE /v2/api-keys/{clientId}",
+        operation_id: "flute-v2-delete-partner-api-keys-clientid",
+        route: "DELETE /v2/partner/api-keys/{clientId}",
         mapping: Mapping::Command("api-keys revoke"),
         variants: &[Variant {
             name: "default",
@@ -2499,16 +2564,86 @@ pub static CONTRACTS: &[Contract] = &[
                     )],
                     ..req(
                         "DELETE",
-                        "/v2/api-keys/aa98aa89-07ae-4a23-b441-48725f0386e6",
+                        "/v2/partner/api-keys/aa98aa89-07ae-4a23-b441-48725f0386e6",
                     )
                 },
                 response: ResponseFixture {
-                    status: 200,
+                    status: 204,
                     body: None,
                 },
             },
             live: Live::Test("live_api_key_revoke_twice_is_still_success"),
         }],
+    },
+    Contract {
+        operation_id: "flute-v2-get-partner-merchants",
+        route: "GET /v2/partner/merchants",
+        mapping: Mapping::Command("merchants list"),
+        variants: &[
+            Variant {
+                name: "default",
+                exchange: || Exchange {
+                    request: req("GET", "/v2/partner/merchants"),
+                    response: ok(Some(json!({
+                        "items": [{
+                            "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
+                            "merchantCompanyName": "Peppared Street Cafe",
+                            "merchantStatus": "Active",
+                            "mccCode": "5734",
+                            "mccDescription": "Computer Software Stores",
+                            "contactFirstName": "Alexandro",
+                            "contactLastName": "Peppared",
+                            "transactionCount30Days": 3,
+                            "transactionVolume30Days": amount("42.50"),
+                            "apiKeyCount": 1,
+                            "createdOn": "2026-01-02T00:00:00Z",
+                            "lastTransactionOn": "2026-11-12T09:00:00Z"}],
+                        "pageInfo": {"pageIndex": 0, "pageSize": 20, "totalItems": 1,
+                                     "totalPages": 1, "hasMore": false}}))),
+                },
+                live: Live::Test("live_merchants_list_reads_the_partner_s_merchants"),
+            },
+            Variant {
+                name: "filtered and paged",
+                exchange: || Exchange {
+                    request: RequestFixture {
+                        query: vec![
+                            ("pageIndex".into(), "0".into()),
+                            ("pageSize".into(), "5".into()),
+                            ("sortOrder".into(), "asc".into()),
+                            ("sortBy".into(), "createdOn".into()),
+                            ("search".into(), "cafe".into()),
+                            ("merchantStatus".into(), "Active".into()),
+                            ("mccCode".into(), "5734".into()),
+                            ("createdFrom".into(), "2026-01-01T00:00:00Z".into()),
+                            ("createdTo".into(), "2026-12-31T00:00:00Z".into()),
+                            ("lastTransactionFrom".into(), "2026-01-01T00:00:00Z".into()),
+                            ("lastTransactionTo".into(), "2026-12-31T00:00:00Z".into()),
+                        ],
+                        ..req("GET", "/v2/partner/merchants")
+                    },
+                    response: ok(Some(json!({
+                        "items": [{
+                            "merchantId": "8db2ff47-b143-4adb-ab58-a11111111111",
+                            "merchantCompanyName": "Peppared Street Cafe",
+                            "merchantStatus": "Active",
+                            "mccCode": "5734",
+                            "mccDescription": "Computer Software Stores",
+                            "contactFirstName": "Alexandro",
+                            "contactLastName": "Peppared",
+                            "transactionCount30Days": 3,
+                            "transactionVolume30Days": amount("42.50"),
+                            "apiKeyCount": 1,
+                            "createdOn": "2026-01-02T00:00:00Z",
+                            "lastTransactionOn": "2026-11-12T09:00:00Z"}],
+                        "pageInfo": {"pageIndex": 0, "pageSize": 5, "totalItems": 1,
+                                     "totalPages": 1, "hasMore": false}}))),
+                },
+                live: Live::Skip(
+                    "the filters are sent as the reference names them; the live scenario reads the unfiltered list",
+                ),
+            },
+        ],
     },
     Contract {
         operation_id: "flute-v2-post-applications",
@@ -2652,8 +2787,8 @@ pub static CONTRACTS: &[Contract] = &[
                 request: req("GET", "/v2/pricing-templates"),
                 response: ok(Some(json!({
                     "items": [{
-                        "id": "0d6e2f1a-3b4c-4d5e-8f7a-9b0c1d2e3f40",
-                        "name": "retail-standard",
+                        "pricingTemplateId": "0d6e2f1a-3b4c-4d5e-8f7a-9b0c1d2e3f40",
+                        "pricingTemplateName": "retail-standard",
                         "displayName": "Retail Standard",
                         "isDefault": true}]}))),
             },
@@ -2671,7 +2806,7 @@ pub static CONTRACTS: &[Contract] = &[
                     request: req("GET", "/v2/users"),
                     response: ok(Some(json!({
                         "items": [{
-                            "id": "3b9f2c4e-7a1d-4e6b-9c8f-2d5e1a7b3c90",
+                            "userId": "3b9f2c4e-7a1d-4e6b-9c8f-2d5e1a7b3c90",
                             "email": "ada@example.com"}],
                         "pageInfo": {
                             "pageIndex": 0, "pageSize": 20, "totalItems": 1,

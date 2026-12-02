@@ -10,7 +10,7 @@ const MERCHANT: &str = "8db2ff47-b143-4adb-ab58-a11111111111";
 #[tokio::test]
 async fn api_key_create_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-post-api-keys", "default").await;
+    let ex = support::mount(&server, "flute-v2-post-partner-api-keys", "default").await;
     support::bin(&server)
         .args([
             "api-keys",
@@ -28,7 +28,7 @@ async fn api_key_create_exchange_matches_the_contract() {
 #[tokio::test]
 async fn api_key_list_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-get-api-keys", "every key").await;
+    let ex = support::mount(&server, "flute-v2-get-partner-api-keys", "every key").await;
     support::bin(&server)
         .args(["api-keys", "list"])
         .assert()
@@ -37,11 +37,28 @@ async fn api_key_list_exchange_matches_the_contract() {
 }
 
 #[tokio::test]
-async fn api_key_list_for_one_merchant_exchange_matches_the_contract() {
+async fn api_key_list_filtered_and_paged_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-get-api-keys", "for one merchant").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-get-partner-api-keys",
+        "filtered and paged",
+    )
+    .await;
     support::bin(&server)
-        .args(["api-keys", "list", "--merchant-id", MERCHANT])
+        .args([
+            "api-keys",
+            "list",
+            "--page-index",
+            "0",
+            "--page-size",
+            "5",
+            "--desc",
+            "--sort-by",
+            "lastUsedOn",
+            "--merchant-id",
+            MERCHANT,
+        ])
         .assert()
         .success();
     support::assert_exchange_observed(&server, &ex).await;
@@ -50,7 +67,12 @@ async fn api_key_list_for_one_merchant_exchange_matches_the_contract() {
 #[tokio::test]
 async fn api_key_revoke_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-delete-api-keys-clientId", "default").await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-delete-partner-api-keys-clientid",
+        "default",
+    )
+    .await;
     support::bin(&server)
         .args(["api-keys", "revoke", "--client-id", CLIENT, "--yes"])
         .assert()
@@ -58,42 +80,12 @@ async fn api_key_revoke_exchange_matches_the_contract() {
     support::assert_exchange_observed(&server, &ex).await;
 }
 
-/// **`api-keys list` is not paginated.** `GetApiKeysResponseDto` declares one
-/// property and no `pageInfo`, so the shared `PaginationArgs` must not be
-/// wired in by reflex — each flag is rejected as unknown.
+/// The collection is `items`, not a transport wrapper, and its `pageInfo` is
+/// reproduced as `page_info`.
 #[tokio::test]
-async fn the_unpaginated_list_rejects_every_pagination_flag() {
+async fn the_list_reports_its_items_and_page_info() {
     let server = support::mock_with_token().await;
-    for flag in [
-        vec!["--page-index", "0"],
-        vec!["--page-size", "20"],
-        vec!["--all"],
-    ] {
-        let mut args = vec!["api-keys", "list"];
-        args.extend(flag.iter().copied());
-        support::bin(&server)
-            .args(&args)
-            .assert()
-            .code(3)
-            .stderr(predicate::str::contains("unexpected argument"));
-    }
-    assert!(
-        server
-            .received_requests()
-            .await
-            .unwrap()
-            .iter()
-            .all(|r| r.url.path() == "/oauth2/token"),
-        "a rejected flag must not reach the API"
-    );
-}
-
-/// And no `page_info` in the envelope either: there is no `pageInfo` to
-/// reproduce.
-#[tokio::test]
-async fn the_unpaginated_list_reports_no_page_info() {
-    let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-get-api-keys", "every key").await;
+    support::mount(&server, "flute-v2-get-partner-api-keys", "every key").await;
     let out = support::bin(&server)
         .args(["--output", "json", "api-keys", "list"])
         .assert()
@@ -103,10 +95,27 @@ async fn the_unpaginated_list_reports_no_page_info() {
         .clone();
     let v: serde_json::Value = serde_json::from_slice(&out).unwrap();
     assert_eq!(v["object"], "api_token_list");
-    // The collection is the `apiKeys` array, not a transport wrapper.
     assert_eq!(v["data"].as_array().unwrap().len(), 1);
     assert_eq!(v["data"][0]["clientId"], CLIENT);
-    assert!(v["meta"].get("page_info").is_none(), "{v}");
+    assert_eq!(v["meta"]["page_info"]["totalItems"], 1, "{v}");
+}
+
+/// An empty merchant filter is refused, so it cannot return every key.
+#[tokio::test]
+async fn an_empty_merchant_filter_issues_no_request() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args(["api-keys", "list", "--merchant-id", ""])
+        .assert()
+        .code(3);
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+    );
 }
 
 /// Destructive, so it is refused client-side with no request issued.
@@ -156,14 +165,12 @@ async fn api_key_revoke_refuses_a_positional_client_id() {
     );
 }
 
-/// **The collision, resolved.** This group answers 404 when its feature flag
-/// is off, and a delete answers 404 when the thing is already gone. `revoke`
-/// takes the second reading: exit 0, no feature-flag advice.
+/// A key already gone is the outcome a revoke asks for: exit 0, `found: false`.
 #[tokio::test]
-async fn a_404_on_revoke_is_success_and_says_nothing_about_the_feature_flag() {
+async fn a_404_on_revoke_is_success() {
     let server = support::mock_with_token().await;
     Mock::given(method("DELETE"))
-        .and(path(format!("/v2/api-keys/{CLIENT}")))
+        .and(path(format!("/v2/partner/api-keys/{CLIENT}")))
         .respond_with(
             ResponseTemplate::new(404)
                 .set_body_json(serde_json::json!({"Title": "Not found", "CorrelationId": "c-1"})),
@@ -181,7 +188,6 @@ async fn a_404_on_revoke_is_success_and_says_nothing_about_the_feature_flag() {
             "--yes",
         ])
         .assert()
-        .stderr(predicate::str::contains("feature").not())
         .success()
         .get_output()
         .stdout
@@ -192,70 +198,22 @@ async fn a_404_on_revoke_is_success_and_says_nothing_about_the_feature_flag() {
     assert_eq!(v["data"]["found"], false, "{v}");
 }
 
-/// The other side of the collision: a 404 from a read is the feature flag, not
-/// a missing key, because there is no id in the request to be missing.
+/// A merchant token answers 403 on this group; it keeps its message and exit 2.
 #[tokio::test]
-async fn a_404_on_list_explains_the_feature_flag() {
+async fn a_403_on_list_is_an_authorisation_failure() {
     let server = support::mock_with_token().await;
     Mock::given(method("GET"))
-        .and(path("/v2/api-keys"))
-        .respond_with(
-            ResponseTemplate::new(404)
-                .set_body_json(serde_json::json!({"Title": "Not found", "CorrelationId": "c-1"})),
-        )
-        .mount(&server)
-        .await;
-    support::bin(&server)
-        .args(["api-keys", "list"])
-        .assert()
-        .code(4)
-        .stderr(predicate::str::contains("feature"))
-        .stderr(predicate::str::contains("api-keys"));
-}
-
-#[tokio::test]
-async fn a_404_on_create_explains_the_feature_flag() {
-    let server = support::mock_with_token().await;
-    Mock::given(method("POST"))
-        .and(path("/v2/api-keys"))
-        .respond_with(
-            ResponseTemplate::new(404)
-                .set_body_json(serde_json::json!({"Title": "Not found", "CorrelationId": "c-1"})),
-        )
-        .mount(&server)
-        .await;
-    support::bin(&server)
-        .args([
-            "api-keys",
-            "create",
-            "--merchant-id",
-            MERCHANT,
-            "--name",
-            "Production API Key",
-        ])
-        .assert()
-        .code(4)
-        .stderr(predicate::str::contains("feature"));
-}
-
-/// A 404 is the only status that gets the feature-flag reading. A 403 is an
-/// authorisation failure and keeps its own message and its own exit code.
-#[tokio::test]
-async fn a_403_on_list_is_not_reported_as_a_feature_flag() {
-    let server = support::mock_with_token().await;
-    Mock::given(method("GET"))
-        .and(path("/v2/api-keys"))
-        .respond_with(
-            ResponseTemplate::new(403)
-                .set_body_json(serde_json::json!({"Title": "Forbidden", "CorrelationId": "c-1"})),
-        )
+        .and(path("/v2/partner/api-keys"))
+        .respond_with(ResponseTemplate::new(403).set_body_json(serde_json::json!({
+            "Title": "Merchant token is being used. Use a partner token instead.",
+            "CorrelationId": "c-1"})))
         .mount(&server)
         .await;
     support::bin(&server)
         .args(["api-keys", "list"])
         .assert()
         .code(2)
-        .stderr(predicate::str::contains("feature").not());
+        .stderr(predicate::str::contains("partner token"));
 }
 
 /// Both fields are required by schema, so clap enforces them and nothing is
@@ -280,11 +238,11 @@ async fn create_without_both_required_fields_is_a_usage_error() {
 }
 
 /// The secret is returned by this one operation and never again, so the table
-/// says so under the two rows that carry it.
+/// says so under the rows of the created key.
 #[tokio::test]
 async fn create_table_warns_that_the_secret_is_shown_once() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-post-api-keys", "default").await;
+    support::mount(&server, "flute-v2-post-partner-api-keys", "default").await;
     let out = support::bin(&server)
         .args([
             "--output",
@@ -305,7 +263,7 @@ async fn create_table_warns_that_the_secret_is_shown_once() {
         table.ends_with("\n\nNOTE: The clientSecret is shown ONLY ONCE. Store it securely.\n"),
         "{table}"
     );
-    assert_eq!(table.lines().count(), 4, "{table}");
+    assert_eq!(table.lines().count(), 7, "{table}");
 }
 
 /// The envelope names are `api_token` for one and `api_token_list` for the
@@ -315,7 +273,7 @@ async fn create_table_warns_that_the_secret_is_shown_once() {
 #[tokio::test]
 async fn the_envelope_keeps_v1s_object_names() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-post-api-keys", "default").await;
+    support::mount(&server, "flute-v2-post-partner-api-keys", "default").await;
     support::bin(&server)
         .args([
             "--output",
@@ -335,7 +293,7 @@ async fn the_envelope_keeps_v1s_object_names() {
 #[tokio::test]
 async fn api_key_list_table_shows_the_name_and_both_ids() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-get-api-keys", "every key").await;
+    support::mount(&server, "flute-v2-get-partner-api-keys", "every key").await;
     let out = support::bin(&server)
         .args(["--output", "table", "api-keys", "list"])
         .output()
@@ -350,8 +308,6 @@ async fn api_key_list_table_shows_the_name_and_both_ids() {
         header.contains("MERCHANT") && !header.contains("MERCHANT ID"),
         "{table}"
     );
-    // The list item declares no timestamp, so there is no CREATED column.
-    assert!(!header.contains("CREATED"), "{table}");
     assert!(table.contains(CLIENT), "{table}");
     assert!(table.contains("Production API Key"), "{table}");
 }
@@ -363,7 +319,7 @@ async fn api_key_list_table_shows_the_name_and_both_ids() {
 #[tokio::test]
 async fn create_is_refused_under_quiet_output_from_every_source() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-post-api-keys", "default").await;
+    support::mount(&server, "flute-v2-post-partner-api-keys", "default").await;
     let create = [
         "api-keys",
         "create",
@@ -410,7 +366,12 @@ async fn create_is_refused_under_quiet_output_from_every_source() {
 #[tokio::test]
 async fn revoke_confirms_from_the_request() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-delete-api-keys-clientId", "default").await;
+    support::mount(
+        &server,
+        "flute-v2-delete-partner-api-keys-clientid",
+        "default",
+    )
+    .await;
     support::bin(&server)
         .args([
             "--output",
@@ -431,7 +392,12 @@ async fn revoke_confirms_from_the_request() {
 #[tokio::test]
 async fn the_confirmation_line_is_a_sentence() {
     let server = support::mock_with_token().await;
-    support::mount(&server, "flute-v2-delete-api-keys-clientId", "default").await;
+    support::mount(
+        &server,
+        "flute-v2-delete-partner-api-keys-clientid",
+        "default",
+    )
+    .await;
     support::bin(&server)
         .args(["api-keys", "revoke", "--client-id", CLIENT, "--yes"])
         .assert()
@@ -446,9 +412,9 @@ async fn the_confirmation_line_is_a_sentence() {
 async fn a_wrong_typed_collection_field_is_a_decode_error() {
     let server = support::mock_with_token().await;
     Mock::given(method("GET"))
-        .and(path("/v2/api-keys"))
+        .and(path("/v2/partner/api-keys"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_json(serde_json::json!({"apiKeys": "wrong type"})),
+            ResponseTemplate::new(200).set_body_json(serde_json::json!({"items": "wrong type"})),
         )
         .mount(&server)
         .await;

@@ -1,8 +1,9 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Revoke a merchant API key (DELETE /v2/api-keys/{clientId}).
+Revoke a merchant API key (DELETE /v2/partner/api-keys/{clientId}).
 
 Requires `--yes` to prevent accidental revocation. 404 is treated as idempotent success (already revoked).
 

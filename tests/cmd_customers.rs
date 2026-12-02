@@ -239,7 +239,7 @@ async fn customer_create_exchange_matches_the_contract() {
 #[tokio::test]
 async fn customer_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-get-customers-customerId", "default").await;
+    let ex = support::mount(&server, "flute-v2-get-customers-customerid", "default").await;
     support::bin(&server)
         .args(["customers", "get", "8db2ff47-b143-4adb-ab58-a11111111111"])
         .assert()
@@ -320,7 +320,7 @@ async fn customer_update_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-patch-customers-customerId",
+        "flute-v2-patch-customers-customerid",
         "changed fields",
     )
     .await;
@@ -346,7 +346,7 @@ async fn customer_update_exchange_matches_the_contract() {
 #[tokio::test]
 async fn customer_delete_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
-    let ex = support::mount(&server, "flute-v2-delete-customers-customerId", "default").await;
+    let ex = support::mount(&server, "flute-v2-delete-customers-customerid", "default").await;
     support::bin(&server)
         .args([
             "customers",
@@ -745,14 +745,14 @@ async fn a_delete_that_finds_nothing_says_nothing_was_deleted() {
         .stdout(predicate::str::contains("nothing was deleted"));
 }
 
-/// Both answer 200 with **no body**, so they confirm rather than print, and
-/// the id in `quiet` mode can only come from the request.
+/// A delete answers 204 with **no body**, so it confirms rather than prints,
+/// and the id in `quiet` mode can only come from the request.
 #[tokio::test]
 async fn a_bodyless_write_confirms_with_the_id_from_the_request() {
     let server = support::mock_with_token().await;
     Mock::given(method("DELETE"))
         .and(path("/v2/customers/cus_9"))
-        .respond_with(ResponseTemplate::new(200))
+        .respond_with(ResponseTemplate::new(204))
         .mount(&server)
         .await;
 
@@ -945,7 +945,7 @@ async fn the_confirmation_lines_are_sentences() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-patch-customers-customerId",
+        "flute-v2-patch-customers-customerid",
         "changed fields",
     )
     .await;
@@ -1230,15 +1230,16 @@ async fn a_list_with_more_pages_says_so_on_stderr_in_table_mode() {
     assert!(!stderr.contains("--all"), "{stderr}");
 }
 
-/// `create` answers with the identifier alone, so its table is that one row,
-/// not the read's rows dashed out. The body is a sandbox create response.
+/// `create` answers with the record it stored, so its table is the read's
+/// table.
 #[tokio::test]
-async fn create_table_shows_only_what_the_create_returns() {
+async fn create_table_shows_the_stored_record() {
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
         .and(path("/v2/customers"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-            "customerId": "01a0ee2f-ea24-7734-a50b-b3988a38dfee"})))
+            "customerId": "01a0ee2f-ea24-7734-a50b-b3988a38dfee",
+            "firstName": "Demo", "lastName": "Customer", "paymentMethods": []})))
         .mount(&server)
         .await;
 
@@ -1256,33 +1257,29 @@ async fn create_table_shows_only_what_the_create_returns() {
         .output()
         .unwrap();
     let table = String::from_utf8(out.stdout).unwrap();
-    assert_eq!(
-        table.trim_end(),
-        "customerId: 01a0ee2f-ea24-7734-a50b-b3988a38dfee",
-        "{table}"
-    );
+    for (label, value) in [
+        ("customerId:", "01a0ee2f-ea24-7734-a50b-b3988a38dfee"),
+        ("firstName:", "Demo"),
+    ] {
+        assert!(
+            table
+                .lines()
+                .any(|l| l.starts_with(label) && l.ends_with(&format!(" {value}"))),
+            "{table}"
+        );
+    }
 }
 
 /// A customer read as the sandbox answers for one with a vaulted card and a
 /// vaulted bank account.
 fn vaulted_customer() -> serde_json::Value {
     serde_json::json!({
-        "achAccounts": [{
-            "accountHolderType": "Personal", "accountNumber": "****9012",
-            "accountType": "Checking", "isDefault": false,
-            "paymentMethodId": "7d3377a1-4482-4fe8-930c-317bd9b906aa",
-            "paymentName": "qa-doc-ach", "routingNumber": "021000021",
-            "taxId": null}],
+        "activeSubscriptionsCount": 0,
         "billingAddress": {
             "addressLine1": "123 Test St", "addressLine2": null, "city": "Austin",
             "countryCode": "US", "postalCode": "10001", "stateCode": "TX"},
-        "cards": [{
-            "cardMask": "411111******1111", "cardTokenType": "Local",
-            "cardType": "Visa", "creditDebitType": "Debit",
-            "expirationMonth": 12, "expirationYear": 28, "isDefault": false,
-            "paymentMethodId": "7b6d83de-ee92-41e1-a450-92b915d6cfc0",
-            "paymentName": "qa-doc-card"}],
         "companyName": null,
+        "createdOn": "2026-09-17T09:00:00Z",
         "customerId": "cus_1",
         "email": "qa-doc@example.com",
         "externalId": null,
@@ -1290,13 +1287,30 @@ fn vaulted_customer() -> serde_json::Value {
         "hasSmsConsent": false,
         "lastName": "Doc",
         "lastTransactionAmount": 2.00,
-        "lastTransactionDate": "2026-09-17T09:01:14.990383Z",
+        "lastTransactionOn": "2026-09-17T09:01:14.990383Z",
         "mobilePhoneNumber": null,
-        "numberOfSubscriptions": 0,
+        "modifiedOn": "2026-09-17T09:00:00Z",
+        "paymentMethods": [
+            {"cardDetails": {
+                "cardBrand": "Visa", "cardNumberLast4": "1111",
+                "cardTokenType": "Local", "cardType": "Debit",
+                "expirationMonth": 12, "expirationYear": 28,
+                "maskedCardNumber": "411111******1111"},
+             "customerId": "cus_1", "isDefault": false,
+             "paymentMethodId": "7b6d83de-ee92-41e1-a450-92b915d6cfc0",
+             "paymentMethodName": "qa-doc-card", "paymentMethodType": "Card"},
+            {"achDetails": {
+                "accountHolderType": "Personal", "accountNumberLast2": "12",
+                "accountRoutingNumber": "021000021", "accountType": "Checking",
+                "companyName": null, "maskedAccountNumber": "****9012",
+                "taxId": null},
+             "customerId": "cus_1", "isDefault": false,
+             "paymentMethodId": "7d3377a1-4482-4fe8-930c-317bd9b906aa",
+             "paymentMethodName": "qa-doc-ach", "paymentMethodType": "Ach"}],
         "shippingAddress": null,
         "shouldUseBillingAsShippingAddress": false,
         "transactionsCount": 1,
-        "transactionsVolume": 2.00
+        "transactionsTotalAmount": 2.00
     })
 }
 
@@ -1317,25 +1331,29 @@ async fn vaulted_customer_table() -> String {
     String::from_utf8(out).unwrap()
 }
 
-/// Each instrument's fields sit together, card then bank account, and none
-/// of them trails after the other instrument's.
+/// Each instrument's fields sit together, in the order the response lists
+/// them, and none of them trails after the other instrument's.
 #[tokio::test]
 async fn get_table_keeps_each_instrument_s_fields_together() {
     let text = vaulted_customer_table().await;
     let labels: Vec<&str> = text
         .lines()
         .filter_map(|l| l.split(':').next())
-        .filter(|l| l.starts_with("cards[") || l.starts_with("achAccounts["))
+        .filter(|l| l.starts_with("paymentMethods["))
         .collect();
     assert_eq!(
         labels,
         [
-            "cards[0].paymentMethodId",
-            "cards[0].cardMask",
-            "cards[0].isDefault",
-            "achAccounts[0].paymentMethodId",
-            "achAccounts[0].accountNumber",
-            "achAccounts[0].isDefault",
+            "paymentMethods[0].paymentMethodId",
+            "paymentMethods[0].paymentMethodType",
+            "paymentMethods[0].paymentMethodName",
+            "paymentMethods[0].cardDetails.maskedCardNumber",
+            "paymentMethods[0].isDefault",
+            "paymentMethods[1].paymentMethodId",
+            "paymentMethods[1].paymentMethodType",
+            "paymentMethods[1].paymentMethodName",
+            "paymentMethods[1].achDetails.maskedAccountNumber",
+            "paymentMethods[1].isDefault",
         ]
     );
 }
@@ -1345,7 +1363,10 @@ async fn get_table_keeps_each_instrument_s_fields_together() {
 #[tokio::test]
 async fn get_table_reads_the_flags_as_yes_or_no() {
     let text = vaulted_customer_table().await;
-    for label in ["cards[0].isDefault:", "achAccounts[0].isDefault:"] {
+    for label in [
+        "paymentMethods[0].isDefault:",
+        "paymentMethods[1].isDefault:",
+    ] {
         let line = text.lines().find(|l| l.starts_with(label)).unwrap();
         assert!(line.ends_with(" no"), "{line}");
     }
@@ -1402,5 +1423,25 @@ async fn an_update_with_only_an_empty_address_component_is_refused_with_the_reas
             .unwrap()
             .iter()
             .all(|r| r.url.path() == "/oauth2/token"),
+    );
+}
+
+/// Every paged list documents `pageIndex` up to 100000, and the API answers
+/// 100001 with a 400, so the flag refuses it before the wire.
+#[tokio::test]
+async fn a_page_index_above_the_documented_maximum_is_refused_before_the_wire() {
+    let server = support::mock_with_token().await;
+    support::bin(&server)
+        .args(["customers", "list", "--page-index", "100001"])
+        .assert()
+        .code(3);
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.url.path() == "/oauth2/token"),
+        "a refused page index must not reach the API"
     );
 }

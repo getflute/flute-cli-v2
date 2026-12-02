@@ -162,7 +162,7 @@ async fn a_created_client_secret_is_redacted_from_the_debug_trace() {
     const SECRET: &str = "1f80d6e1-9901-48b6-a862-6cfad1612e99";
     let server = support::mock_with_token().await;
     Mock::given(method("POST"))
-        .and(path("/v2/api-keys"))
+        .and(path("/v2/partner/api-keys"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "clientId": "aa98aa89-07ae-4a23-b441-48725f0386e6",
             "clientSecret": SECRET})))
@@ -468,8 +468,8 @@ async fn the_debug_trace_reports_the_query_string() {
         .clone();
     let stderr = String::from_utf8_lossy(&out.stderr).to_string();
 
-    assert!(stderr.contains("orderBy=createdOn"), "{stderr}");
-    assert!(stderr.contains("asc=false"), "{stderr}");
+    assert!(stderr.contains("sortBy=createdOn"), "{stderr}");
+    assert!(stderr.contains("sortOrder=desc"), "{stderr}");
     assert!(stderr.contains("fullName=Ada"), "{stderr}");
 }
 
@@ -531,4 +531,123 @@ fn a_number_inside_a_timestamp_or_port_is_not_a_leak() {
     assert!(!contains_number("http://127.0.0.1:18371/", "8371"));
     assert!(contains_number(r#""securityCode":"837""#, "837"));
     assert!(contains_number("837 is invalid", "837"));
+}
+
+/// Field names that carry a card, a bank account, a security code or a
+/// personal identifier, matched on the lowercased name. A name the API fills
+/// with an already-masked value (`maskedCardNumber`, `cardNumberLast4`) is not
+/// one of them.
+const SENSITIVE_NAME_PARTS: &[&str] = &[
+    "cardnumber",
+    "accountnumber",
+    "routing",
+    "securitycode",
+    "cvv",
+    "taxid",
+    "dateofbirth",
+];
+
+fn is_sensitive_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    if lower.starts_with("masked") || lower.contains("last") {
+        return false;
+    }
+    lower == "ssn" || SENSITIVE_NAME_PARTS.iter().any(|part| lower.contains(part))
+}
+
+/// Every property name the vendored reference declares anywhere, request or
+/// response.
+fn declared_property_names() -> std::collections::BTreeSet<String> {
+    fn walk(v: &serde_json::Value, out: &mut std::collections::BTreeSet<String>) {
+        match v {
+            serde_json::Value::Object(map) => {
+                if let Some(props) = map.get("properties").and_then(|p| p.as_object()) {
+                    out.extend(props.keys().cloned());
+                }
+                map.values().for_each(|child| walk(child, out));
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|child| walk(child, out)),
+            _ => {}
+        }
+    }
+    let mut out = std::collections::BTreeSet::new();
+    walk(&support::spec::SPEC, &mut out);
+    out
+}
+
+/// The redactor keeps its own list of key names, so a field the reference
+/// names differently would pass through a trace whole. Every sensitive field
+/// the reference declares must be masked by its name alone.
+#[test]
+fn every_sensitive_field_the_reference_declares_is_redacted() {
+    let sensitive: Vec<String> = declared_property_names()
+        .into_iter()
+        .filter(|name| is_sensitive_name(name))
+        .collect();
+    assert!(
+        sensitive.iter().any(|n| n == "cardNumber"),
+        "the walk found no cardNumber, so it is not reading the reference: {sensitive:?}"
+    );
+    let leaked: Vec<&String> = sensitive
+        .iter()
+        .filter(|name| {
+            let body = serde_json::json!({ name.as_str(): "021000021" }).to_string();
+            flute_cli2::api::redact::redact(&body).contains("021000021")
+        })
+        .collect();
+    assert!(
+        leaked.is_empty(),
+        "redact() leaves these fields whole: {leaked:?}"
+    );
+}
+
+/// The routing number of a new ACH payment method stays out of the trace.
+#[tokio::test]
+async fn an_add_ach_debug_trace_masks_the_routing_and_account_numbers() {
+    let server = support::mock_with_token().await;
+    Mock::given(method("POST"))
+        .and(path("/v2/payment-methods/ach"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "paymentMethodId": "pm_1",
+            "achDetails": {"accountRoutingNumber": "021000021", "accountNumber": "123456789012"}
+        })))
+        .mount(&server)
+        .await;
+
+    let out = support::bin(&server)
+        .args([
+            "--debug",
+            "payment-methods",
+            "add-ach",
+            "--account",
+            "123456789012",
+            "--routing",
+            "021000021",
+            "--account-type",
+            "checking",
+            "--account-holder-type",
+            "personal",
+            "--name",
+            "Payroll",
+        ])
+        .assert()
+        .get_output()
+        .clone();
+    let combined = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        combined.contains("accountRoutingNumber"),
+        "no ACH body in the trace to inspect:\n{combined}"
+    );
+    assert!(
+        !combined.contains("021000021"),
+        "routing number leaked:\n{combined}"
+    );
+    assert!(
+        !combined.contains("123456789012"),
+        "account number leaked:\n{combined}"
+    );
 }

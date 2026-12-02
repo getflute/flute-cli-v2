@@ -158,7 +158,7 @@ async fn payment_link_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-payment-links-paymentLinkId",
+        "flute-v2-get-payment-links-paymentlinkid",
         "default",
     )
     .await;
@@ -217,7 +217,7 @@ async fn payment_link_update_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-patch-payment-links-paymentLinkId",
+        "flute-v2-patch-payment-links-paymentlinkid",
         "rename",
     )
     .await;
@@ -241,7 +241,7 @@ async fn payment_link_update_clear_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-patch-payment-links-paymentLinkId",
+        "flute-v2-patch-payment-links-paymentlinkid",
         "clearing a field",
     )
     .await;
@@ -259,7 +259,7 @@ async fn payment_link_delete_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-delete-payment-links-paymentLinkId",
+        "flute-v2-delete-payment-links-paymentlinkid",
         "default",
     )
     .await;
@@ -276,7 +276,7 @@ async fn payment_link_share_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-payment-links-paymentLinkId-share",
+        "flute-v2-post-payment-links-paymentlinkid-share",
         "by sms",
     )
     .await;
@@ -525,13 +525,13 @@ async fn the_two_bodyless_verbs_confirm_from_the_request() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-delete-payment-links-paymentLinkId",
+        "flute-v2-delete-payment-links-paymentlinkid",
         "default",
     )
     .await;
     support::mount(
         &server,
-        "flute-v2-post-payment-links-paymentLinkId-share",
+        "flute-v2-post-payment-links-paymentlinkid-share",
         "by sms",
     )
     .await;
@@ -637,13 +637,13 @@ async fn the_confirmation_lines_are_sentences() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-delete-payment-links-paymentLinkId",
+        "flute-v2-delete-payment-links-paymentlinkid",
         "default",
     )
     .await;
     support::mount(
         &server,
-        "flute-v2-post-payment-links-paymentLinkId-share",
+        "flute-v2-post-payment-links-paymentlinkid-share",
         "by sms",
     )
     .await;

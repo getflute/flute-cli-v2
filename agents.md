@@ -80,7 +80,7 @@ CI log stays quiet.
   each holding its row with a dash when the response lacks it. Every other
   field is in `--output json` only, so never parse `table`.
 - `--output quiet` prints the identifier alone, one per line for a collection.
-  Ideal for chaining. Five commands have no identifier to print and print
+  Ideal for chaining. Four commands have no identifier to print and print
   nothing at all: see
   [Commands with no identifier](#commands-with-no-identifier).
 
@@ -103,6 +103,7 @@ Envelope object names, by group:
 | `payment-links` | `payment_link` | `payment_link_list` |
 | `payment-sessions` | `payment_session` | — |
 | `api-keys` | `api_token` | `api_token_list` |
+| `merchants list` | `merchant` | `merchant_list` |
 | `applications` | `application` | `application_list` |
 | `pricing-templates` | — | `pricing_template_list` |
 | `users list` | — | `user_list` |
@@ -218,8 +219,9 @@ was deleted; `quiet` prints the identifier, as it does on success. A caller
 that must know the resource existed reads `found`.
 
 **The cancels are not in this rule.** A cancelled `pos` transaction or payment
-session still exists, and a second cancel without an idempotency key answers
-400, exit 3. A repeat with the key the first cancel carried returns the first
+session still exists. A second `payment-sessions cancel` without an
+idempotency key answers 409, exit 1, and a second `pos cancel` answers 400,
+exit 3. A repeat with the key the first cancel carried returns the first
 result instead — observed on the sandbox for `payment-sessions cancel`;
 `pos cancel` was not exercised. See [Idempotency](#idempotency). The only 404
 a cancel meets is an id the server never had, which is exit 4 like any other
@@ -254,7 +256,7 @@ returned is not readable from the write — issue a `get` to read one back.
 | `payment-methods set-default` | `paymentMethodId`, `default: true` |
 | `payment-links delete` | `paymentLinkId`, `deleted: true` |
 | `payment-links share` | `paymentLinkId`, `shared: true` |
-| `payment-sessions cancel` | `id`, `cancelled: true` — spelled `id`, not `paymentSessionId` |
+| `payment-sessions cancel` | `paymentSessionId`, `cancelled: true` |
 | `pos print-receipt` | `posTransactionId`, `sent: true` — the API accepted the request; it does not report whether paper came out |
 | `transactions share-receipt` | `transactionId`, `shared: true` |
 | `api-keys revoke` | `clientId`, `revoked: true` |
@@ -268,12 +270,9 @@ failing.
 
 ### Commands with no identifier
 
-Five responses carry no identifier the CLI can print, and this is the schema's
+Four responses carry no identifier the CLI can print, and this is the schema's
 shape rather than a choice:
 
-- **`payment-sessions get`** — the read response declares no `id`, of any
-  spelling, so a read cannot be correlated back to the session that was read.
-  `create` does declare one. `quiet` prints nothing.
 - **`settings autofill`** — the read of a singleton. The response carries the
   level 2 and level 3 rates and a product template, and nothing that names the
   resource, so `quiet` prints nothing.
@@ -412,14 +411,18 @@ one named. An identifier sent in a query parameter or a body is held to the
 empty rule alone — `settlements get`'s batch id, `settlements close
 --payment-processor-id`, `pos print-receipt --terminal-id`, `pos reversal
 --original-transaction-id` and `payment-methods set-default --customer-id`.
-So is every list filter whose value names a resource: `transactions list`'s `--source-id`, `--batch-id`, `--customer-id`,
-`--merchant-id` and `--reference-id`, `payment-methods list --customer-id`,
+So is every list filter whose value names a resource: `transactions list`'s `--source-id`, `--batch-id`, `--customer-id`
+and `--reference-id`, `payment-methods list --customer-id`,
 `pos list --terminal-id`, `terminals list --serial-number`,
-`applications list --application-id`, and each repeat of
-`settlements list`'s `--batch-ids` and `--processor-ids`. An empty one is a
-`client` envelope and exit 3 with nothing sent, so an empty filter cannot return
-the unfiltered list. A free-text filter such as `--search`, `--email` or
-`--full-name` sends nothing when empty.
+`applications list --application-id`, `api-keys list --merchant-id`,
+`merchants list --mcc-code`, and each repeat of
+`settlements list`'s `--batch-ids` and `--processor-ids`. An empty one — empty
+or only spaces — is a `client` envelope and exit 3 with nothing sent, so an
+empty filter cannot return the unfiltered list. A free-text or date filter such
+as `--search`, `--email`, `--full-name` or `merchants list --created-from`
+sends nothing when empty. A filter with a fixed set of values, such as
+`payment-methods list --payment-method-type` or `merchants list --status`,
+takes only the values `--help` lists, so an empty one is a usage error, exit 3.
 
 An identifier that passes those checks but is not the shape the server expects
 — `not-a-real-id` where a UUID goes — is a **400, exit 3**, not a 404: the
@@ -497,6 +500,15 @@ flute2 transactions credit [OPTIONS] --amount <AMOUNT> --payment-processor-id <P
   `--discount-amount` with `--discount-rate`; `pos create` and `tip-adjust`
   refuse the tip pair. Both flags given is refused whatever their values: the
   API rejects a request that carries both fields, zero included.
+- **`calculate-amount` takes tax as `--tax-mode` plus exactly one of
+  `--tax-rate` or `--tax-amount`**, or none of the three. Any other combination
+  is refused before the wire: `client`, exit 3, nothing sent. Each payment
+  method in the answer reports the `taxAmount` and `taxRate` it applied.
+- **A transaction reports two fields the summary does not show**, in
+  `--output json`: `refundDetails.isFullyRefunded`, true once a refund has
+  left nothing refundable, and `extraFields`, the payer's answers to the
+  questions of the payment link or checkout session that produced it, each an
+  `extraFieldId`, `name` and `value`.
 - **The ACH actions answer with a `referenceId` the API assigned.** `ach-hold`,
   `ach-release` and a `reversal` of an ACH transaction each replace the
   merchant reference the transaction was created with, so
@@ -557,6 +569,10 @@ flute2 customers delete [OPTIONS] <CUSTOMER_ID>
   before the wire.
 - The two booleans **take a value on `update`** — `--sms-consent false` — and
   are bare switches on `create`. A patch has to be able to clear a flag.
+- `create --external-id` is the merchant's own reference for the customer. It
+  is set on create only; `update` cannot change it.
+- `create` answers with the stored customer, so its table is the record `get`
+  prints.
 - `delete` requires `--yes`.
 - `list` returns newest first, and `--desc` asks for the order the server
   applies anyway. `--asc` reverses it, and `--sort-by` takes only the field
@@ -568,21 +584,32 @@ flute2 customers delete [OPTIONS] <CUSTOMER_ID>
 ```
 flute2 payment-methods list [OPTIONS]
 flute2 payment-methods get [OPTIONS] <PAYMENT_METHOD_ID>
-flute2 payment-methods add-card [OPTIONS] --card <CARD> --exp <EXP>
-flute2 payment-methods add-ach [OPTIONS] --account <ACCOUNT_NUMBER> --routing <ROUTING_NUMBER> --account-holder-type <ACCOUNT_HOLDER_TYPE>
-flute2 payment-methods update [OPTIONS] <PAYMENT_METHOD_ID>
+flute2 payment-methods add-card [OPTIONS] --card <CARD> --exp <EXP> --cvv <CVV> --name <PAYMENT_METHOD_NAME>
+flute2 payment-methods add-ach [OPTIONS] --account <ACCOUNT_NUMBER> --routing <ROUTING_NUMBER> --account-holder-type <ACCOUNT_HOLDER_TYPE> --name <PAYMENT_METHOD_NAME>
+flute2 payment-methods update [OPTIONS] --name <PAYMENT_METHOD_NAME> <PAYMENT_METHOD_ID>
 flute2 payment-methods delete [OPTIONS] <PAYMENT_METHOD_ID>
 flute2 payment-methods set-default [OPTIONS] --customer-id <CUSTOMER_ID> <PAYMENT_METHOD_ID>
 ```
 
+- **Every payment method has a label.** `--name` is required on `add-card`,
+  `add-ach` and `update`, and `add-card` requires `--cvv` too.
 - `update` changes the label and nothing else — that is all the endpoint takes.
-  `--name ""` or `--clear name` removes it; see
-  [Clearing a field](#clearing-a-field).
+  The label cannot be cleared: `--name ""` is refused before the wire, exit 3,
+  because the API answers a null or empty one with a 400.
+- `add-card` takes `--cardholder-first-name`, `--cardholder-last-name`,
+  `--billing-line1`, `--billing-postal-code` and `--billing-country` for
+  address verification. Each overrides the linked customer's value for this
+  check only, and none is stored.
 - `list --search` matches the label (`--name`) as a case-sensitive substring;
-  it does not match the mask, brand or type.
+  it does not match the mask, brand or type. `--payment-method-type Card|ACH`
+  lists one type.
 - `add-ach --company-name` is not stored when `--customer-id` is given: a
   business account reads the company from the customer, and a customer
   without one is a 400, exit 3.
+- **`add-ach --account-holder-type business` requires `--tax-id`** (an EIN,
+  SSN or ITIN). The schema marks `taxId` optional and its description
+  requires it for a business account, so one without it is refused before the
+  wire, exit 3.
 - `delete` requires `--yes`.
 
 ### `payment-links`
@@ -607,6 +634,9 @@ flute2 payment-links share [OPTIONS] --share-by <SHARE_BY> --recipient <RECIPIEN
   `--tax-amount`.** The server answers a 400 naming `taxMode` for any other combination, so the
   CLI does not check the pairing. `--tax-rate` is a percentage; `--tax-amount`
   is a plain amount. `payment-sessions create` takes the same three flags.
+- **`create` and `update` have no flag for `extraFields`**, the questions the
+  hosted page asks the payer. A link's reads return them under
+  `--output json`.
 - **`--mode payment|payment-and-save` is `create` only**; `update` rejects it.
 - `--metadata key=value` is repeatable and splits on the first `=`. On
   `update` the pairs are **merged into the stored map**: a named key is added
@@ -623,15 +653,13 @@ flute2 payment-links share [OPTIONS] --share-by <SHARE_BY> --recipient <RECIPIEN
 - `share` sends a real message. `--consent` is required: a share without it
   is refused before the wire, exit 3.
 - **`list` sends the direction you ask for.** `--asc` and `--desc` each send
-  `sortOrder`; with neither, results come back newest first. `terminals list`
-  and `pos list` take the same pair. `customers list` and `payment-methods
-  list` send `asc=true` or `asc=false` instead, and without `--sort-by` they
-  also send `orderBy=createdOn`, because the server ignores a direction that
-  names no field. `--sort-by` takes only the field names `--help` lists, on
-  `payment-methods`, `terminals` and `pos` as on `customers`. The newest-first
-  default does not cover `payment-methods list`: with neither direction its
-  order is the API's default, not by creation date, and `--desc` gives newest
-  first. A bare `customers list` is newest first.
+  `sortOrder`; with neither, results come back newest first. `terminals list`,
+  `pos list`, `customers list`, `payment-methods list`, `api-keys list` and
+  `merchants list` take the same pair. Without `--sort-by`,
+  `merchants list` sorts by company name, the reference's default `sortBy`. Observed on the sandbox: on
+  `customers list` and `payment-methods list` a direction without `--sort-by`
+  orders by creation date. `--sort-by` takes only the field names `--help`
+  lists.
 - `delete` requires `--yes`, and it and `share` both answer **204**.
 
 ### `payment-sessions`
@@ -642,6 +670,19 @@ flute2 payment-sessions get [OPTIONS] <PAYMENT_SESSION_ID>
 flute2 payment-sessions cancel [OPTIONS] <PAYMENT_SESSION_ID>
 ```
 
+- **`--type` picks the session: `checkout` or `elements`.** A checkout
+  session is a page Flute hosts, and its response carries the `checkoutUrl`.
+  An elements session is one the merchant builds into its own page with the
+  Flute Elements SDK, so it has no hosted page: `--return-url` and
+  `--page-name` are refused with `--type elements`, exit 3, nothing sent.
+  Without `--type` the session is `checkout`, except with
+  `--mode save-method`: checkout refuses to save a payment method, so a
+  save-method session is `elements`, and `--type checkout` with it is refused,
+  exit 3, nothing sent. Both types read back through the same `get` and
+  `cancel`.
+- The session's id is `paymentSessionId`, on `create` and on `get` alike, so
+  `quiet` prints it from either.
+
 - **The amount carries three rules, and zero and absent mean opposite things.**
   Greater than zero for a `payment` or `payment-and-save` session; **exactly
   zero** for `--mode save-method`, which the CLI sends for you; **absent** for a
@@ -650,8 +691,7 @@ flute2 payment-sessions cancel [OPTIONS] <PAYMENT_SESSION_ID>
   A save-method session refuses `--tip-amount` too, since it charges nothing,
   and every flag that configures a checkout page: `--card-enabled`,
   `--ach-enabled`, either processor id, `--return-url`, `--page-name`,
-  `--payment-notes`, `--after-completion-message`, `--expires-at`,
-  `--metadata`, `--tax-amount`, `--tax-rate`, `--tax-mode` and
+  `--expires-at`, `--metadata`, `--tax-amount`, `--tax-rate`, `--tax-mode` and
   `--ach-faster-processing`. Each is refused before the wire, exit 3.
 - **Tax is `--tax-mode` plus exactly one of `--tax-rate` or `--tax-amount`**,
   as on `payment-links`; the server refuses any other combination with a 400.
@@ -661,7 +701,7 @@ flute2 payment-sessions cancel [OPTIONS] <PAYMENT_SESSION_ID>
 - `--metadata key=value` is repeatable and splits on the **first** `=`, so a URL
   or a query string survives as a value.
 - `cancel` requires `--yes`. A second cancel without an idempotency key is a
-  400, exit 3; one with the key the first cancel carried returns the first
+  409, exit 1; one with the key the first cancel carried returns the first
   result. A 404 is exit 4.
 
 ### `pos`
@@ -764,8 +804,11 @@ flute2 settings autofill [OPTIONS]
 flute2 settings update-autofill [OPTIONS]
 ```
 
-Every settings resource is a singleton: no pagination, no filters, no
-identifiers. `payment-config` is where processor ids come from. An empty
+Every settings resource is read whole: no pagination, no filters, no
+identifiers. `payment-config` is where processor ids come from.
+`contact-info` reads the account's locations, each with its address and
+contact details, as `data.items`; `quiet` prints the first location's
+`locationId`. An empty
 `update-autofill` is refused before the wire.
 
 `update-autofill` is a merge patch: clearing a stored default stops it applying
@@ -786,20 +829,28 @@ flute2 api-keys revoke [OPTIONS] --client-id <CLIENT_ID>
   live credential, and it is not in the `--debug` trace. Under `quiet` output,
   from the flag, `FLUTE2_OUTPUT` or the config file, `create` is refused before
   any request, exit 3, because the identifier alone would discard the secret.
-- **`list` is not paginated** — the response has no `pageInfo` — so it takes
-  neither `--page-index`/`--page-size` nor `--all`, and its envelope carries no
-  `page_info`. Its `apiKeys` may be absent or null — an empty collection — and
-  any other non-array value is `kind: "decode"`, exit 1.
+- `list` is paginated and covers every merchant the partner manages;
+  `--merchant-id` narrows it to one. It sorts by `apiKeyName`, `createdOn` or
+  `lastUsedOn`. Revoked keys are not listed.
 - `revoke` requires `--yes` and takes the client id alone — the endpoint
-  accepts no merchant id.
-- This group sits behind a server feature flag. **A 404 from `create` or `list`
-  carries a message saying the feature may be off for the account** rather than
-  reading as a wrong URL, while a 404 from `revoke` is the idempotent-revoke
-  rule. A **403** keeps its own message and exit 2 — an authorisation failure is
-  not a disabled feature.
+  accepts no merchant id. A 404 is the idempotent-revoke rule, exit 0.
 - **The group needs partner credentials.** A merchant's own client id and
   secret answer 403 on every verb, with a message saying a merchant token is in
   use and a partner token is needed. A merchant key cannot manage keys.
+
+### `merchants`
+
+```
+flute2 merchants list [OPTIONS]
+```
+
+The merchants the partner account manages, paginated, each with its status,
+merchant category code, 30-day transaction count and volume, and API key count.
+Filters: `--search` (company name, main contact's name and email, merchant id),
+`--status active|closed|suspended`, `--mcc-code`, `--created-from`/`--created-to`
+and `--last-transaction-from`/`--last-transaction-to`. `quiet` prints each
+`merchantId`, the id `api-keys create --merchant-id` takes. **Needs partner
+credentials**: a merchant token answers 403, exit 2.
 
 ### `applications`
 
@@ -897,10 +948,10 @@ non-zero with the usual failure envelope instead.
 
 ## Pagination
 
-`--page-index` is **0-based**, mirroring the API's own `pageIndex`, and
-`--page-size` is bounded 1–100. Both are **omitted entirely when absent**, so
-the server's defaults govern; an out-of-range page size is refused locally,
-spending no round trip.
+`--page-index` is **0-based**, mirroring the API's own `pageIndex`, and at
+most 100000; `--page-size` is bounded 1–100. Both are **omitted entirely when
+absent**, so the server's defaults govern; an out-of-range page index or page
+size is refused locally, spending no round trip.
 
 `--all` follows `pageInfo.hasMore` until the collection is exhausted. It stops
 when `hasMore` is absent or false, or when a page returns no items — it never
@@ -957,7 +1008,7 @@ Error: --first-name cannot be cleared; pass a value.
 | Command | Clearable | Refused |
 |---|---|---|
 | `customers update` | `company`, `email`, `mobile` | `first-name`, `last-name` |
-| `payment-methods update` | `name` | — |
+| `payment-methods update` | — | `name` |
 | `payment-links update` | `amount`, `customer-id`, `reference-id`, `description`, `expires-on`, `tax-amount`, `tax-rate`, `tax-mode`, `metadata` | `name`, `currency-code`, `card-processor-id`, `ach-processor-id` |
 | `settings update-autofill` | the six product defaults, `l3-shipping-rate`, `l3-duty-rate` | `l2-tax-rate` |
 
@@ -989,7 +1040,7 @@ value is refused — exit 3, nothing sent — whatever else the update carries.
 
 | Safe to retry | Not safe to retry |
 |---|---|
-| every `get`, `list`, `status` and `inspect` | a keyed write sent without `--idempotency-key` — a repeat `pos cancel` or `payment-sessions cancel` answers 400, exit 3; reconcile with `get` |
+| every `get`, `list`, `status` and `inspect` | a keyed write sent without `--idempotency-key` — a repeat `pos cancel` answers 400, exit 3, and a repeat `payment-sessions cancel` 409, exit 1; reconcile with `get` |
 | `customers delete`, `payment-methods delete`, `payment-links delete`, `api-keys revoke` — a repeat 404 is exit 0 with `found: false` | `customers create`, `payment-methods add-card`, `payment-methods add-ach`, `api-keys create` — they take no key |
 | a keyed write re-sent with the same `--idempotency-key` and the same arguments — the cancels included | |
 
@@ -1055,7 +1106,7 @@ never happened. `transactions get <id>` is the lookup that survives them.
 | Refund or void | `flute2 --output json transactions reversal --transaction-id <id> --idempotency-key <uuid> [--amount …]` |
 | Read one transaction | `flute2 --output json transactions get <id>` |
 | Walk every transaction | `flute2 --output json transactions list --all` |
-| Vault a card for a customer | `flute2 … customers create --first-name … --last-name … --billing-line1 … --billing-postal-code … --billing-country …`, then `payment-methods add-card --customer-id <id> --card … --exp …` |
+| Vault a card for a customer | `flute2 … customers create --first-name … --last-name … --billing-line1 … --billing-postal-code … --billing-country …`, then `payment-methods add-card --customer-id <id> --card … --exp … --cvv <cvv> --name "<label>"` |
 | Charge a vaulted card | `flute2 … transactions create --payment-method-id <id> --instrument card --customer-id <id> --payment-processor-id <id> --amount … --reference-id <unique> --idempotency-key <uuid>` |
 | Start a terminal sale | `flute2 --output json pos create --terminal-id <id> --pos-device-id <dev> --amount 10.50 --currency-code USD --idempotency-key <uuid> --wait` |
 | Reverse a terminal sale | `flute2 --output json pos reversal --terminal-id <id> --pos-device-id <dev> --reference-id <unique> --original-transaction-id <transactionId> --idempotency-key <uuid> --wait` — the sale's `linkedTransaction.transactionId`, not its `posTransactionId` |

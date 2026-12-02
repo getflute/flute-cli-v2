@@ -20,7 +20,7 @@ fn live_payment_session_create_get_cancel() {
         "flute2 live",
     ]);
     assert_eq!(created["object"], "payment_session");
-    let id = created["data"]["id"]
+    let id = created["data"]["paymentSessionId"]
         .as_str()
         .expect("create returned no id")
         .to_string();
@@ -34,16 +34,10 @@ fn live_payment_session_create_get_cancel() {
         .success();
 }
 
-/// **The evidence for the missing identifier on `get`.**
-///
-/// `CreatePaymentSessionResponseDto` declares `id`.
-/// `GetPaymentSessionResponseDto` declares no identifier at all — not `id`,
-/// not `paymentSessionId` — so nothing in a read correlates it back to the
-/// session that was read. If the runtime returns one anyway, the schema is
-/// missing a property and the resource's `quiet` mode can use it.
+/// A read names the session it read, so `quiet` prints the id on `get` too.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
-fn live_payment_session_get_carries_no_identifier() {
+fn live_payment_session_get_reads_the_session() {
     account(Merchant);
     let created = json(&[
         "payment-sessions",
@@ -53,16 +47,51 @@ fn live_payment_session_get_carries_no_identifier() {
         "--reference-id",
         &unique_reference_id(),
     ]);
-    let id = created["data"]["id"].as_str().unwrap().to_string();
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
     let fetched = json(&["payment-sessions", "get", &id]);
-
-    assert!(
-        fetched["data"].get("id").is_none() && fetched["data"].get("paymentSessionId").is_none(),
-        "the get response carries an identifier the schema does not declare, so \
-         GetPaymentSessionResponseDto is missing a property: {}",
-        fetched["data"]
+    assert_eq!(
+        fetched["data"]["paymentSessionId"],
+        id.as_str(),
+        "{fetched}"
     );
 
+    live_bin()
+        .args(["payment-sessions", "cancel", &id, "--yes"])
+        .assert()
+        .success();
+}
+
+/// An elements session is embedded in the merchant's own page, so it has no
+/// hosted checkout to link to.
+#[test]
+#[ignore = "live sandbox; opt in with --ignored"]
+fn live_payment_session_elements_has_no_checkout_url() {
+    account(Merchant);
+    let created = json(&[
+        "payment-sessions",
+        "create",
+        "--type",
+        "elements",
+        "--amount",
+        &unique_amount(),
+        "--reference-id",
+        &unique_reference_id(),
+    ]);
+    assert_eq!(
+        created["data"]["paymentSessionType"], "Elements",
+        "{created}"
+    );
+    assert!(
+        created["data"]["checkoutUrl"].is_null(),
+        "an elements session carries a checkout URL: {created}"
+    );
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
         .assert()
@@ -75,7 +104,8 @@ fn live_payment_session_get_carries_no_identifier() {
 /// three mutually exclusive rules OpenAPI cannot express: greater than zero
 /// for `Payment` and `PaymentAndSave`, exactly zero for `SaveMethod`, and
 /// null for a flexible-amount session. A vault-only session is where the CLI
-/// fills the amount in rather than leaving it null.
+/// fills the amount in rather than leaving it null, and with no `--type` it is
+/// an Elements session, because Checkout refuses `SaveMethod`.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_payment_session_vault_only_sends_a_zero_amount() {
@@ -88,7 +118,14 @@ fn live_payment_session_vault_only_sends_a_zero_amount() {
         "--customer-handling",
         "create-customer",
     ]);
-    let id = created["data"]["id"].as_str().unwrap().to_string();
+    assert_eq!(
+        created["data"]["paymentSessionType"], "Elements",
+        "{created}"
+    );
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
         .assert()
@@ -103,25 +140,28 @@ fn live_payment_session_vault_only_sends_a_zero_amount() {
 fn live_payment_session_with_no_amount_is_flexible() {
     account(Merchant);
     let created = json(&["payment-sessions", "create"]);
-    let id = created["data"]["id"].as_str().unwrap().to_string();
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
         .assert()
         .success();
 }
 
-/// **A second cancel is a 400, not a 404 — so the idempotent rule does not
+/// **A second cancel is a 409, not a 404 — so the idempotent rule does not
 /// reach this verb.**
 ///
 /// `payment-sessions cancel` stands apart from the deletes and revokes, where
 /// a repeat is success because the caller's intent already holds. A cancelled
 /// session answers
-/// `Payment Session can be canceled only in Created status`, which is a
-/// validation failure, exit 3.
+/// `Payment session can only be cancelled in Created status`, a conflict with
+/// the session's state. Like every 409 it exits 1, through the general arm.
 ///
 /// The CLI's 404-to-success mapping stays, because a genuinely missing session
 /// is still a 404 and still success. It simply never fires for a double
-/// cancel, and mapping this 400 to success instead would hide a real state
+/// cancel, and mapping this 409 to success instead would hide a real state
 /// error behind a rule written for a different one.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
@@ -135,7 +175,10 @@ fn live_payment_session_cancel_twice_reports_the_second_as_a_state_error() {
         "--reference-id",
         &unique_reference_id(),
     ]);
-    let id = created["data"]["id"].as_str().unwrap().to_string();
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
@@ -145,7 +188,8 @@ fn live_payment_session_cancel_twice_reports_the_second_as_a_state_error() {
     live_bin()
         .args(["payment-sessions", "cancel", &id, "--yes"])
         .assert()
-        .code(3)
+        .code(1)
+        .stderr(predicates::str::contains("409"))
         .stderr(predicates::str::contains("Created status"));
 }
 
@@ -167,7 +211,10 @@ fn live_payment_session_metadata_round_trip() {
         "--metadata",
         "guestNotes=Member of the loyalty scheme",
     ]);
-    let id = created["data"]["id"].as_str().unwrap().to_string();
+    let id = created["data"]["paymentSessionId"]
+        .as_str()
+        .unwrap()
+        .to_string();
 
     let fetched = json(&["payment-sessions", "get", &id]);
     assert_eq!(fetched["data"]["metadata"]["orderId"], "9921");

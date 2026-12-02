@@ -34,7 +34,7 @@ impl PatchNumber {
 
 /// An amount, or the empty value that clears it.
 pub fn parse_amount_patch(raw: &str) -> Result<PatchNumber> {
-    if raw.trim().is_empty() {
+    if crate::cli::common::blank(raw) {
         return Ok(PatchNumber::Clear);
     }
     parse_amount(raw).map(PatchNumber::Set)
@@ -42,10 +42,28 @@ pub fn parse_amount_patch(raw: &str) -> Result<PatchNumber> {
 
 /// A rate, or the empty value that clears it.
 pub fn parse_rate_patch(raw: &str) -> Result<PatchNumber> {
-    if raw.trim().is_empty() {
+    if crate::cli::common::blank(raw) {
         return Ok(PatchNumber::Clear);
     }
     parse_rate(raw).map(PatchNumber::Set)
+}
+
+/// A tax rate, the percentage `TaxRateRequest` takes: 0 to 100 with up to
+/// three decimal places.
+pub fn parse_tax_rate(raw: &str) -> Result<Decimal> {
+    let rate = parse_decimal(raw, "tax rate", 3)?;
+    if rate > Decimal::ONE_HUNDRED {
+        bail!("tax rate must be at most 100: {raw}");
+    }
+    Ok(rate)
+}
+
+/// A tax rate, or the blank value that clears it.
+pub fn parse_tax_rate_patch(raw: &str) -> Result<PatchNumber> {
+    if crate::cli::common::blank(raw) {
+        return Ok(PatchNumber::Clear);
+    }
+    parse_tax_rate(raw).map(PatchNumber::Set)
 }
 
 /// Digits with at most one `.`, after an optional leading `-` that the caller

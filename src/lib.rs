@@ -139,12 +139,9 @@ pub(crate) fn resolve_output(flag: Option<OutputFormat>, config_value: &str) -> 
 
 /// `--profile` → `FLUTE2_PROFILE` (via clap) → config `default_profile` → sandbox.
 pub(crate) fn resolve_profile(flag: Option<String>, config_value: &str) -> String {
-    flag.filter(|s| !s.is_empty())
-        .or_else(|| {
-            Some(config_value)
-                .filter(|s| !s.is_empty())
-                .map(str::to_string)
-        })
+    cli::common::given(&flag)
+        .or_else(|| Some(config_value).filter(|s| !cli::common::blank(s)))
+        .map(str::to_string)
         .unwrap_or_else(|| "sandbox".into())
 }
 
@@ -565,6 +562,7 @@ async fn dispatch(
         Command::ApiKeys { command } => groups::api_keys::dispatch(&ctx, command).await,
         Command::Applications { command } => groups::applications::dispatch(&ctx, command).await,
         Command::Customers { command } => groups::customers::dispatch(&ctx, command).await,
+        Command::Merchants { command } => groups::merchants::dispatch(&ctx, command).await,
         Command::PaymentLinks { command } => groups::payment_links::dispatch(&ctx, command).await,
         Command::PaymentMethods { command } => {
             groups::payment_methods::dispatch(&ctx, command).await

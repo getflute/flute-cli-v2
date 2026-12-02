@@ -480,7 +480,7 @@ async fn transaction_get_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-transactions-transactionId",
+        "flute-v2-get-transactions-transactionid",
         "default",
     )
     .await;
@@ -1154,8 +1154,6 @@ async fn transaction_list_every_filter_exchange_matches_the_contract() {
             "Card",
             "--customer-id",
             "588f57a5-fe6a-4844-851e-e98914e81980",
-            "--merchant-id",
-            "8db2ff47-b143-4adb-ab58-a11111111111",
             "--min-amount",
             "1.00",
             "--max-amount",
@@ -1173,7 +1171,7 @@ async fn transaction_capture_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "full",
     )
     .await;
@@ -1189,7 +1187,7 @@ async fn transaction_capture_partial_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "partial",
     )
     .await;
@@ -1212,7 +1210,7 @@ async fn transaction_reversal_full_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-reversal",
+        "flute-v2-post-transactions-transactionid-reversal",
         "full",
     )
     .await;
@@ -1229,7 +1227,7 @@ async fn transaction_reversal_partial_exchange_matches_the_contract() {
     mount_transaction_state(&server, "Card", "Settled").await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-reversal",
+        "flute-v2-post-transactions-transactionid-reversal",
         "partial",
     )
     .await;
@@ -1252,7 +1250,7 @@ async fn transaction_tip_adjust_amount_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-tip-adjustment",
+        "flute-v2-post-transactions-transactionid-tip-adjustment",
         "amount",
     )
     .await;
@@ -1275,7 +1273,7 @@ async fn transaction_tip_adjust_rate_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-tip-adjustment",
+        "flute-v2-post-transactions-transactionid-tip-adjustment",
         "rate",
     )
     .await;
@@ -1298,7 +1296,7 @@ async fn transaction_ach_hold_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-ach-hold",
+        "flute-v2-post-transactions-transactionid-ach-hold",
         "default",
     )
     .await;
@@ -1347,7 +1345,7 @@ async fn transaction_ach_release_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-ach-release",
+        "flute-v2-post-transactions-transactionid-ach-release",
         "default",
     )
     .await;
@@ -1363,7 +1361,7 @@ async fn transaction_share_receipt_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;
@@ -1414,6 +1412,31 @@ async fn transaction_calculate_amount_exchange_matches_the_contract() {
     support::assert_exchange_observed(&server, &ex).await;
 }
 
+#[tokio::test]
+async fn transaction_calculate_amount_tax_exchange_matches_the_contract() {
+    let server = support::mock_with_token().await;
+    let ex = support::mount(
+        &server,
+        "flute-v2-post-transactions-calculate-amount",
+        "tax",
+    )
+    .await;
+    support::bin(&server)
+        .args([
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "100.00",
+            "--tax-mode",
+            "exclusive",
+            "--tax-rate",
+            "8.25",
+        ])
+        .assert()
+        .success();
+    support::assert_exchange_observed(&server, &ex).await;
+}
+
 /// A full capture sends **`{}`**, and the bytes are asserted rather than the
 /// shape.
 ///
@@ -1427,7 +1450,7 @@ async fn a_full_capture_sends_an_empty_object_rather_than_no_body() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-capture",
+        "flute-v2-post-transactions-transactionid-capture",
         "full",
     )
     .await;
@@ -1523,7 +1546,7 @@ async fn share_receipt_confirms_from_the_request() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;
@@ -2142,7 +2165,7 @@ async fn the_confirmation_line_is_a_sentence() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-post-transactions-transactionId-share-receipt",
+        "flute-v2-post-transactions-transactionid-share-receipt",
         "sms",
     )
     .await;
@@ -2893,5 +2916,36 @@ async fn a_refund_s_table_reports_the_refunded_amount() {
                 .any(|l| l.starts_with(label) && l.ends_with("4.00")),
             "{args:?}:\n{table}"
         );
+    }
+}
+
+/// `TaxRateRequest` runs 0 to 100 with up to three decimal places, and every
+/// `--tax-rate` that sends it refuses a value outside that before the wire.
+#[test]
+fn every_tax_rate_flag_refuses_a_rate_the_schema_rules_out() {
+    let commands: [&[&str]; 4] = [
+        &[
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "1.00",
+            "--tax-mode",
+            "exclusive",
+        ],
+        &["payment-links", "create", "--tax-mode", "exclusive"],
+        &["payment-links", "update", "pl_1", "--tax-mode", "exclusive"],
+        &["payment-sessions", "create", "--tax-mode", "exclusive"],
+    ];
+    for command in commands {
+        for rate in ["100.001", "150", "8.1255"] {
+            support::bin_without_credentials()
+                .args(command)
+                .args(["--tax-rate", rate])
+                .assert()
+                .code(3)
+                .stderr(predicate::str::contains(format!(
+                    "invalid value '{rate}' for '--tax-rate"
+                )));
+        }
     }
 }

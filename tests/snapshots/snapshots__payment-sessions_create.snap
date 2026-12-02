@@ -2,11 +2,18 @@
 source: tests/snapshots.rs
 expression: help_for(&args)
 ---
-Create a new payment session (POST /v2/payment-sessions)
+Create a new payment session (POST /v2/payment-sessions/checkout, or /v2/payment-sessions/elements with `--type elements` or `--mode save-method`)
 
 Usage: flute2 payment-sessions create [OPTIONS]
 
 Options:
+      --type <TYPE>
+          Session type: `checkout`, a page Flute hosts, or `elements`, a page built with the Flute Elements SDK. Defaults to `elements` for `--mode save-method`, which checkout refuses, and to `checkout` otherwise
+
+          Possible values:
+          - checkout: Flute hosts the page; the response carries its `checkoutUrl`
+          - elements: The merchant builds the page with the Flute Elements SDK
+
       --mode <MODE>
           Session mode: `payment` (default), `save-method` or `payment-and-save`
 
@@ -33,19 +40,13 @@ Options:
           Merchant-assigned reference ID, part of the duplicate-check key
 
       --return-url <RETURN_URL>
-          Where to send the payer after a successful payment
+          Where to send the payer after a successful payment. Checkout only
 
       --skip-address-verification
           Bypass address verification. Only meaningful on a paying session
 
       --page-name <PAGE_NAME>
-          Display name shown on the checkout page
-
-      --payment-notes <PAYMENT_NOTES>
-          Notes shown to the payer on the checkout page
-
-      --after-completion-message <AFTER_COMPLETION_MESSAGE>
-          Message shown to the payer once the session completes
+          Display name shown on the checkout page. Checkout only
 
       --expires-at <EXPIRES_AT>
           UTC expiry (ISO 8601, ending in `Z`), e.g. `2030-09-15T00:00:00Z`. Omit for a session that never expires

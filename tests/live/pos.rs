@@ -116,7 +116,7 @@ fn live_pos_list_filtered_by_status() {
 /// **Needs a terminal with paper, and somebody at it.** The API prints a
 /// receipt only for a `Completed` transaction, so the sale is made on the
 /// terminal first — present a card when it prompts. The print answers an
-/// empty 200 whether or not paper comes out — a terminal reporting
+/// empty 204 whether or not paper comes out — a terminal reporting
 /// `printerStatus: NotNormal` with no paper loaded answers the same — so exit 0
 /// shows only that the request was accepted. Whether it printed is read off the
 /// device.

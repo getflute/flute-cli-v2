@@ -1,15 +1,16 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Merchant API key operations (create, list, revoke)
+Partner API key operations on managed merchants (create, list, revoke)
 
 Usage: flute2 api-keys [OPTIONS] <COMMAND>
 
 Commands:
-  create  Create a merchant API key (POST /v2/api-keys)
-  list    List merchant API keys (GET /v2/api-keys)
-  revoke  Revoke a merchant API key (DELETE /v2/api-keys/{clientId})
+  create  Create an API key for a merchant the partner account manages (POST /v2/partner/api-keys)
+  list    List the API keys of the merchants the partner account manages (GET /v2/partner/api-keys). Revoked keys are not listed
+  revoke  Revoke a merchant API key (DELETE /v2/partner/api-keys/{clientId})
   help    Print this message or the help of the given subcommand(s)
 
 Options:

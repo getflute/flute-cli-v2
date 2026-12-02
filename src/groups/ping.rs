@@ -12,8 +12,8 @@ pub async fn dispatch(ctx: &Ctx) -> Result<()> {
         .await?
         .correlation_id;
 
-    // 200 with no body is this endpoint's documented success, so the envelope
-    // reports reachability rather than a payload.
+    // The envelope reports reachability alone, so its shape does not depend
+    // on the account fields the response carries.
     let data = serde_json::json!({"reachable": true});
     match ctx.output {
         OutputFormat::Json => {

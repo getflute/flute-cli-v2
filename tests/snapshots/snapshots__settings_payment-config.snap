@@ -1,8 +1,9 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Show the account's payment configuration (GET /v2/settings/payment-config).
+Show the account's payment configuration (GET /v2/settings/payment-configuration).
 
 Processors, card types, tips and limits configured for the account.
 

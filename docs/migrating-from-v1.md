@@ -22,6 +22,7 @@ There are no aliases. A v1 command or flag name breaks loudly under `flute2` rat
 | `customers methods <customer-id>` | `payment-methods list --customer-id <customer-id>` |
 | `customers remove-method <customer-id> <method-id>` | `payment-methods delete <method-id> --yes` |
 | `customers add-ach` with `--account-holder-type` optional | `payment-methods add-ach --account-holder-type` — required |
+| `customers add-card`, `customers add-ach` with the label optional | `payment-methods add-card --name`, `add-ach --name` — required |
 | `customers create` with optional names | `customers create --first-name --last-name` — both required |
 | `customers list --search` | `--full-name`, `--email`, `--company-name` or `--mobile` |
 | `pos create --reading-method 1` or `2` | `--reading-method keyed-entry` or `regular` |

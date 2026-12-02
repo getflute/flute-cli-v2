@@ -33,7 +33,7 @@ fn live_payment_method_add_card_get_delete() {
 
     let fetched = json(&["payment-methods", "get", &id]);
     assert_eq!(fetched["data"]["paymentMethodId"], id);
-    assert_eq!(fetched["data"]["type"], "Card");
+    assert_eq!(fetched["data"]["paymentMethodType"], "Card");
 
     live_bin()
         .args(["payment-methods", "delete", &id, "--yes"])
@@ -58,6 +58,8 @@ fn live_payment_method_add_ach_business() {
         "checking",
         "--account-holder-type",
         "business",
+        "--tax-id",
+        "12-3456789",
         "--company-name",
         "Analytical Engines",
         "--name",
@@ -76,7 +78,7 @@ fn live_payment_method_add_ach_business() {
 
 /// **The evidence for the enum-versus-example disagreement.**
 ///
-/// `PaymentMethodResponseDto.type` declares exactly `Card`, `ACH` and `Cash`,
+/// `PaymentMethodResponseDto.paymentMethodType` declares exactly `Card`, `ACH` and `Cash`,
 /// while the operation's own ACH response example says `ElectronicCheck`.
 /// Both cannot be right, and this is the only thing that can say which.
 #[test]
@@ -86,6 +88,8 @@ fn live_payment_method_type_matches_the_declared_enum() {
     let added = json(&[
         "payment-methods",
         "add-ach",
+        "--name",
+        "flute2 live",
         "--account",
         "123456782",
         "--routing",
@@ -101,10 +105,12 @@ fn live_payment_method_type_matches_the_declared_enum() {
         .to_string();
 
     let fetched = json(&["payment-methods", "get", &id]);
-    let observed = fetched["data"]["type"].as_str().unwrap_or_default();
+    let observed = fetched["data"]["paymentMethodType"]
+        .as_str()
+        .unwrap_or_default();
     assert!(
         ["Card", "ACH", "Cash"].contains(&observed),
-        "type was {observed:?}, which the declared enum does not contain. If \
+        "paymentMethodType was {observed:?}, which the declared enum does not contain. If \
          this is `ElectronicCheck`, the schema's enum is wrong rather than the \
          example, and every fixture asserting a declared value must change."
     );
@@ -132,6 +138,8 @@ fn live_payment_method_list_for_a_customer() {
     let added = json(&[
         "payment-methods",
         "add-card",
+        "--name",
+        "flute2 live",
         "--card",
         "4111111111111111",
         "--cvv",
@@ -186,7 +194,7 @@ fn live_payment_method_update_name() {
 
     json(&["payment-methods", "update", &id, "--name", "After"]);
     let fetched = json(&["payment-methods", "get", &id]);
-    assert_eq!(fetched["data"]["name"], "After");
+    assert_eq!(fetched["data"]["paymentMethodName"], "After");
 
     live_bin()
         .args(["payment-methods", "delete", &id, "--yes"])
@@ -195,7 +203,7 @@ fn live_payment_method_update_name() {
 }
 
 /// `set-default` takes a **required `customerId` query parameter** and
-/// answers 200 with no body — both easy to miss, and both fail conformance
+/// answers 204 with no body — both easy to miss, and both fail conformance
 /// if missed.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
@@ -213,6 +221,8 @@ fn live_payment_method_set_default() {
     let added = json(&[
         "payment-methods",
         "add-card",
+        "--name",
+        "flute2 live",
         "--card",
         "4111111111111111",
         "--cvv",
@@ -251,6 +261,8 @@ fn live_payment_method_delete_twice_is_still_success() {
     let added = json(&[
         "payment-methods",
         "add-card",
+        "--name",
+        "flute2 live",
         "--card",
         "4111111111111111",
         "--cvv",

@@ -13,8 +13,9 @@ use serde_json::{Map, Value};
 
 #[derive(clap::Args, Debug, Default, Clone)]
 pub struct PaginationArgs {
-    /// Page number to fetch. Zero-based.
-    #[arg(long, id = "page_index", value_name = "PAGE_INDEX")]
+    /// Page number to fetch. Zero-based, at most 100000.
+    #[arg(long, id = "page_index", value_name = "PAGE_INDEX",
+          value_parser = clap::value_parser!(u32).range(..=100_000))]
     pub page_index: Option<u32>,
     /// Maximum results per page (1-100). Omit it to use the server's default.
     #[arg(long, id = "page_size", value_name = "PAGE_SIZE")]
@@ -54,14 +55,30 @@ impl IdempotencyArgs {
     }
 }
 
-/// An empty value clears a field; `None` leaves it alone.
+/// Whether a flag's value is blank: empty after trimming.
+///
+/// A blank value is one that went missing, such as an unset shell variable,
+/// and counts as not given at every call site. What a call site then does
+/// follows from the kind of field: a create-body field or a free-text filter
+/// drops it, a resource identifier or a field the API will not clear refuses
+/// it, and a merge-patch field clears.
+pub fn blank(value: &str) -> bool {
+    value.trim().is_empty()
+}
+
+/// The value when it is given: present and not [`blank`].
+pub fn given(value: &Option<String>) -> Option<&str> {
+    value.as_deref().filter(|v| !blank(v))
+}
+
+/// A blank value clears a field; `None` leaves it alone.
 ///
 /// On a merge-patch update an explicit null is the removal and an absent key
 /// is "leave this as it is", so the two cases a flag can be in map onto both.
 /// A `create` has nothing to remove and keeps omitting its blanks.
 pub fn patch_string(value: &Option<String>) -> Option<Value> {
     value.as_ref().map(|v| {
-        if v.is_empty() {
+        if blank(v) {
             Value::Null
         } else {
             Value::String(v.clone())
@@ -84,12 +101,12 @@ pub fn patch_number<E: Into<anyhow::Error>>(
     }
 }
 
-/// Refuse an empty value for a field the API will not clear.
+/// Refuse a blank value for a field the API will not clear.
 ///
 /// These map to non-nullable columns, so the API answers `cannot be cleared`.
 /// Refusing here spends no round trip on a rejection the CLI can see coming.
 pub fn reject_unclearable(flag: &str, value: Option<&str>) -> Result<()> {
-    if value.is_some_and(str::is_empty) {
+    if value.is_some_and(blank) {
         anyhow::bail!("--{flag} cannot be cleared; pass a value.");
     }
     Ok(())
@@ -99,7 +116,7 @@ pub fn reject_unclearable(flag: &str, value: Option<&str>) -> Result<()> {
 /// as an unset shell variable, and a request sent without it runs through the
 /// account's default processor instead of the one named.
 pub fn reject_empty_processor_id(flag: &str, value: Option<&str>) -> Result<()> {
-    if value.is_some_and(|v| v.trim().is_empty()) {
+    if value.is_some_and(blank) {
         anyhow::bail!(
             "{flag} needs a value. `flute2 settings payment-config` lists the \
              processors configured for this account."
@@ -113,7 +130,7 @@ pub fn reject_empty_processor_id(flag: &str, value: Option<&str>) -> Result<()> 
 /// empty query filter filters nothing, and an empty body field names no
 /// resource, so either request would act on something the caller did not name.
 pub fn reject_empty_id(name: &str, value: &str) -> Result<()> {
-    if value.trim().is_empty() {
+    if blank(value) {
         anyhow::bail!("{name} needs a value; this one is empty");
     }
     Ok(())
@@ -162,10 +179,10 @@ impl PaginationArgs {
     }
 }
 
-/// Insert a string field when it is set and not empty.
+/// Insert a string field when it is [`given`].
 pub fn put_str(map: &mut Map<String, Value>, key: &str, value: &Option<String>) {
-    if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-        map.insert(key.to_string(), Value::String(v.clone()));
+    if let Some(v) = given(value) {
+        map.insert(key.to_string(), Value::String(v.to_string()));
     }
 }
 
@@ -177,14 +194,14 @@ pub fn put_patch(map: &mut Map<String, Value>, key: &str, value: &Option<String>
     }
 }
 
-/// Push a query pair when it is set and not empty.
+/// Push a query pair when it is [`given`].
 pub fn push_str(
     query: &mut Vec<(&'static str, String)>,
     key: &'static str,
     value: &Option<String>,
 ) {
-    if let Some(v) = value.as_ref().filter(|s| !s.is_empty()) {
-        query.push((key, v.clone()));
+    if let Some(v) = given(value) {
+        query.push((key, v.to_string()));
     }
 }
 
@@ -592,6 +609,25 @@ pub async fn fetch_all(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A value that is empty after trimming, such as an unset shell variable
+    /// or a stray space, is not given: a create body and a free-text filter
+    /// drop it, a resource filter and an unclearable field refuse it, and a
+    /// merge-patch field clears.
+    #[test]
+    fn a_blank_value_counts_as_not_given_at_every_kind_of_call_site() {
+        let blank = Some("  ".to_string());
+        let mut body = Map::new();
+        put_str(&mut body, "k", &blank);
+        assert!(body.is_empty(), "{body:?}");
+        let mut query = Vec::new();
+        push_str(&mut query, "k", &blank);
+        assert!(query.is_empty(), "{query:?}");
+        assert!(push_id(&mut query, "--id", "k", &blank).is_err());
+        assert_eq!(patch_string(&blank), Some(Value::Null));
+        assert!(reject_unclearable("name", Some("  ")).is_err());
+        assert!(reject_empty_processor_id("--payment-processor-id", Some(" ")).is_err());
+    }
 
     /// `u32::from_str` accepts a leading `+`, and `+023` is four characters
     /// long, so the sign would pass the digit-count check and send the year

@@ -1,7 +1,10 @@
 //! `payment-sessions`: create, get, cancel.
 //!
-//! `CreatePaymentSessionRequestDto` declares **nothing** required, and its
-//! `amount` carries three mutually exclusive rules that live only in the
+//! A session is created as a Flute Checkout session, on a page Flute hosts,
+//! or as a Flute Elements session, for a page the merchant builds; `--type`
+//! picks the route. Checkout refuses `SaveMethod`, so a save-method session
+//! with no `--type` is an Elements session. The two request schemas declare **nothing** required, and
+//! their `baseAmount` carries three mutually exclusive rules that live only in the
 //! description: greater than zero for a paying session, exactly zero for a
 //! vault-only one, and null for a flexible-amount session whose amount is set
 //! at checkout. OpenAPI cannot express any of the three, so they are enforced
@@ -9,13 +12,13 @@
 //! worse message.
 //!
 //! `cancel` is the one destructive verb in the API that is neither a delete
-//! nor a revoke, and it is not idempotent: a repeat is a 400 and an unknown id
+//! nor a revoke, and it is not idempotent: a repeat is a 409 and an unknown id
 //! is a 404, exit 4.
 
 use crate::Ctx;
 use crate::api::ApiPath;
 use crate::cli::common::{self, TaxMode};
-use crate::cli::money::{self, parse_amount, parse_rate, to_amount_number};
+use crate::cli::money::{self, parse_amount, parse_tax_rate, to_amount_number};
 use crate::cli::render::{self, Cell, Column, Resource};
 use anyhow::Result;
 use reqwest::Method;
@@ -41,6 +44,24 @@ impl SessionMode {
     }
 }
 
+/// Who builds the payment page, which is what picks the create route.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum)]
+pub enum SessionType {
+    /// Flute hosts the page; the response carries its `checkoutUrl`.
+    Checkout,
+    /// The merchant builds the page with the Flute Elements SDK.
+    Elements,
+}
+
+impl SessionType {
+    pub fn route(self) -> &'static str {
+        match self {
+            Self::Checkout => "/v2/payment-sessions/checkout",
+            Self::Elements => "/v2/payment-sessions/elements",
+        }
+    }
+}
+
 /// What happens to the payer's details once the session completes.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, clap::ValueEnum, serde::Serialize)]
 pub enum CustomerHandling {
@@ -51,7 +72,9 @@ pub enum CustomerHandling {
 #[allow(clippy::large_enum_variant)]
 #[derive(clap::Subcommand, Debug)]
 pub enum PaymentSessionsCommand {
-    /// Create a new payment session (POST /v2/payment-sessions).
+    /// Create a new payment session (POST /v2/payment-sessions/checkout, or
+    /// /v2/payment-sessions/elements with `--type elements` or
+    /// `--mode save-method`).
     Create(CreatePaymentSessionArgs),
     /// Fetch a single payment session by ID
     /// (GET /v2/payment-sessions/{paymentSessionId}).
@@ -76,6 +99,12 @@ pub enum PaymentSessionsCommand {
 
 #[derive(clap::Args, Debug, Default)]
 pub struct CreatePaymentSessionArgs {
+    /// Session type: `checkout`, a page Flute hosts, or `elements`, a page
+    /// built with the Flute Elements SDK. Defaults to `elements` for
+    /// `--mode save-method`, which checkout refuses, and to `checkout`
+    /// otherwise.
+    #[arg(long = "type", value_enum, value_name = "TYPE")]
+    pub session_type: Option<SessionType>,
     /// Session mode: `payment` (default), `save-method` or
     /// `payment-and-save`.
     #[arg(long, value_enum)]
@@ -101,21 +130,15 @@ pub struct CreatePaymentSessionArgs {
     /// Merchant-assigned reference ID, part of the duplicate-check key.
     #[arg(long, id = "session_reference_id", value_name = "REFERENCE_ID")]
     pub reference_id: Option<String>,
-    /// Where to send the payer after a successful payment.
+    /// Where to send the payer after a successful payment. Checkout only.
     #[arg(long)]
     pub return_url: Option<String>,
     /// Bypass address verification. Only meaningful on a paying session.
     #[arg(long)]
     pub skip_address_verification: bool,
-    /// Display name shown on the checkout page.
+    /// Display name shown on the checkout page. Checkout only.
     #[arg(long)]
     pub page_name: Option<String>,
-    /// Notes shown to the payer on the checkout page.
-    #[arg(long)]
-    pub payment_notes: Option<String>,
-    /// Message shown to the payer once the session completes.
-    #[arg(long)]
-    pub after_completion_message: Option<String>,
     /// UTC expiry (ISO 8601, ending in `Z`), e.g. `2030-09-15T00:00:00Z`.
     /// Omit for a session that never expires.
     #[arg(long, value_parser = crate::groups::payment_links::parse_utc_expiry)]
@@ -155,7 +178,7 @@ pub struct CreatePaymentSessionArgs {
     pub tax_amount: Option<Decimal>,
     /// Tax as a percentage, e.g. `8.5` for 8.5%. The API requires `--tax-mode`
     /// with exactly one of `--tax-rate` or `--tax-amount`.
-    #[arg(long, id = "session_tax_rate", value_parser = parse_rate,
+    #[arg(long, id = "session_tax_rate", value_parser = parse_tax_rate,
           value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<Decimal>,
     /// Whether the tax is added to the amount (`exclusive`) or included in it
@@ -199,14 +222,34 @@ fn resolved_amount(args: &CreatePaymentSessionArgs) -> Result<Option<Decimal>> {
     }
 }
 
-/// Build the `CreatePaymentSessionRequestDto` body.
+/// The session type `--type` names, or the one `--mode` implies without it.
+///
+/// Checkout answers `SaveMethod` with a 400 naming Elements as the way to
+/// save a payment method, so a save-method session defaults to Elements and an
+/// explicit `--type checkout` is refused here.
+pub fn resolved_type(args: &CreatePaymentSessionArgs) -> Result<SessionType> {
+    let save = args.mode == Some(SessionMode::SaveMethod);
+    match args.session_type {
+        Some(SessionType::Checkout) if save => anyhow::bail!(
+            "a checkout session cannot save a payment method; use --type elements \
+             with --mode save-method, or omit --type"
+        ),
+        Some(t) => Ok(t),
+        None if save => Ok(SessionType::Elements),
+        None => Ok(SessionType::Checkout),
+    }
+}
+
+/// Build the `CreateCheckoutSessionRequestDto` or
+/// `CreateElementsSessionRequestDto` body, as [`resolved_type`] names.
 pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Result<Value> {
+    let session_type = resolved_type(args)?;
     let mut body = Map::new();
     if let Some(mode) = args.mode {
-        body.insert("mode".into(), serde_json::json!(mode));
+        body.insert("paymentSessionMode".into(), serde_json::json!(mode));
     }
     if let Some(v) = resolved_amount(args)? {
-        body.insert("amount".into(), to_amount_number(v)?);
+        body.insert("baseAmount".into(), to_amount_number(v)?);
     }
     if let Some(v) = args.tip_amount {
         if !args.mode.unwrap_or_default().charges() {
@@ -229,13 +272,7 @@ pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Res
     common::put_str(&mut body, "referenceId", &args.reference_id);
     common::put_str(&mut body, "returnUrl", &args.return_url);
     common::put_str(&mut body, "pageName", &args.page_name);
-    common::put_str(&mut body, "paymentNotes", &args.payment_notes);
-    common::put_str(
-        &mut body,
-        "afterCompletionMessage",
-        &args.after_completion_message,
-    );
-    common::put_str(&mut body, "expiresAt", &args.expires_at);
+    common::put_str(&mut body, "expiresOn", &args.expires_at);
 
     common::put_metadata(&mut body, &args.metadata)?;
 
@@ -259,27 +296,44 @@ pub fn build_create_payment_session_body(args: &CreatePaymentSessionArgs) -> Res
     if !args.mode.unwrap_or_default().charges() {
         refuse_checkout_flags(args)?;
     }
+    if session_type == SessionType::Elements {
+        refuse_hosted_page_flags(args)?;
+    }
     Ok(Value::Object(body))
 }
 
+/// An Elements session's page is the merchant's own, and the API refuses the
+/// fields that configure a hosted one with a 400.
+fn refuse_hosted_page_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
+    let given: Vec<&str> = [
+        ("--return-url", common::given(&args.return_url).is_some()),
+        ("--page-name", common::given(&args.page_name).is_some()),
+    ]
+    .into_iter()
+    .filter_map(|(flag, given)| given.then_some(flag))
+    .collect();
+    if !given.is_empty() {
+        anyhow::bail!(
+            "an elements session has no hosted page, so it takes no {}",
+            given.join(", ")
+        );
+    }
+    Ok(())
+}
+
 /// A save-method session has no checkout page, and the API refuses every
-/// field that configures one — the payment methods, the page's text, its
+/// field that configures one — the payment methods, the page's name, its
 /// expiry, the return URL, the metadata, the tax and faster ACH processing — with
 /// a 400.
 fn refuse_checkout_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
-    let set = |v: &Option<String>| v.as_deref().is_some_and(|s| !s.is_empty());
+    let set = |v: &Option<String>| common::given(v).is_some();
     let given: Vec<&str> = [
         ("--card-enabled", args.card_enabled),
-        ("--card-processor-id", args.card_processor_id.is_some()),
+        ("--card-processor-id", set(&args.card_processor_id)),
         ("--ach-enabled", args.ach_enabled),
-        ("--ach-processor-id", args.ach_processor_id.is_some()),
+        ("--ach-processor-id", set(&args.ach_processor_id)),
         ("--return-url", set(&args.return_url)),
         ("--page-name", set(&args.page_name)),
-        ("--payment-notes", set(&args.payment_notes)),
-        (
-            "--after-completion-message",
-            set(&args.after_completion_message),
-        ),
         ("--expires-at", set(&args.expires_at)),
         ("--metadata", !args.metadata.is_empty()),
         ("--tax-amount", args.tax_amount.is_some()),
@@ -301,24 +355,23 @@ fn refuse_checkout_flags(args: &CreatePaymentSessionArgs) -> Result<()> {
 
 /// What a payment session is worth saying: what it is for, then what it
 /// carries, then what it became.
-///
-/// **The identifier is on `create` only.**
-/// `CreatePaymentSessionResponseDto` declares `id` and
-/// `GetPaymentSessionResponseDto` declares no identifier at all, so a read
-/// has nothing for `quiet` to print and no identifier row. The `id` pointer
-/// still names the key `cancel`'s confirmation carries.
 pub static PAYMENT_SESSION: Resource = Resource {
     object: "payment_session",
     object_list: "payment_session_list",
-    id: "/id",
+    id: "/paymentSessionId",
     detail: &[
-        "/status",
-        "/mode",
-        "/transactionDetails/amount/baseAmount",
+        "/paymentSessionId",
+        "/paymentSessionType",
+        "/paymentSessionStatus",
+        "/paymentSessionMode",
+        "/baseAmount",
+        "/currencyCode",
         "/referenceId",
-        "/expiresAt",
-        "/transactionDetails/transactionReceipt/transactionId",
-        "/transactionDetails/transactionReceipt/status",
+        "/checkoutUrl",
+        "/expiresOn",
+        "/paymentSessionResult/linkedTransaction/transactionId",
+        "/paymentSessionResult/linkedTransaction/transactionStatus",
+        "/paymentSessionResult/paymentMethod/paymentMethodId",
     ],
     // No list endpoint, so these columns are never reached today. They name
     // what a collection of sessions would be worth showing if one arrives.
@@ -326,41 +379,20 @@ pub static PAYMENT_SESSION: Resource = Resource {
         Column {
             header: "ID",
             width: 36,
-            cell: Cell::Path("/id"),
+            cell: Cell::Path("/paymentSessionId"),
         },
         Column {
             header: "STATUS",
             width: 12,
-            cell: Cell::Path("/status"),
+            cell: Cell::Path("/paymentSessionStatus"),
         },
         Column {
             header: "MODE",
             width: 16,
-            cell: Cell::Path("/mode"),
+            cell: Cell::Path("/paymentSessionMode"),
         },
     ],
-    amounts: &[
-        "/transactionDetails/amount/baseAmount",
-        "/tipAmount",
-        "/surchargeAmount",
-        "/transactionDetails/transactionReceipt/amount/totalAmount",
-    ],
-    yes_no: &[],
-};
-
-/// A payment session as `create` answers for it: the identifier.
-///
-/// The create response carries `id` and `paymentMethods` and nothing else, so
-/// the read's rows would all be dashes; `payment-sessions get` reads the
-/// session back. The same envelope name and identifier as
-/// [`PAYMENT_SESSION`].
-pub static PAYMENT_SESSION_CREATED: Resource = Resource {
-    object: "payment_session",
-    object_list: "payment_session_list",
-    id: "/id",
-    detail: &["/id"],
-    columns: &[],
-    amounts: &[],
+    amounts: &["/baseAmount", "/tipAmount", "/taxAmount"],
     yes_no: &[],
 };
 
@@ -373,14 +405,14 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
                 .api
                 .request_keyed(
                     Method::POST,
-                    "/v2/payment-sessions",
+                    resolved_type(&args)?.route(),
                     Some(body),
                     args.idempotency.key()?,
                 )
                 .await?;
             render::one(
                 ctx,
-                &PAYMENT_SESSION_CREATED,
+                &PAYMENT_SESSION,
                 &common::body_of(resp.body)?,
                 resp.correlation_id,
             )
@@ -407,7 +439,7 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
             idempotency,
             ..
         } => {
-            // A cancelled session still exists and refuses a repeat with a 400,
+            // A cancelled session still exists and refuses a repeat with a 409,
             // so a 404 is an id the server never had: plain not-found.
             let resp = ctx
                 .api
@@ -435,6 +467,27 @@ pub async fn dispatch(ctx: &Ctx, command: PaymentSessionsCommand) -> Result<()> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A blank hosted-page flag sends nothing, so neither an elements session
+    /// nor a save-method session refuses it.
+    #[test]
+    fn a_blank_hosted_page_flag_is_not_refused() {
+        for (session_type, mode) in [
+            (Some(SessionType::Elements), None),
+            (None, Some(SessionMode::SaveMethod)),
+        ] {
+            let args = CreatePaymentSessionArgs {
+                session_type,
+                mode,
+                return_url: Some(String::new()),
+                page_name: Some("  ".into()),
+                ..Default::default()
+            };
+            let body = build_create_payment_session_body(&args).unwrap();
+            assert!(body.get("returnUrl").is_none(), "{body}");
+            assert!(body.get("pageName").is_none(), "{body}");
+        }
+    }
     use crate::cli::common::metadata_pair;
 
     /// Nothing is required, and an absent amount is a flexible-amount
@@ -477,6 +530,7 @@ mod tests {
     #[test]
     fn every_create_flag_reaches_the_body_under_its_wire_name() {
         let args = CreatePaymentSessionArgs {
+            session_type: Some(SessionType::Checkout),
             mode: Some(SessionMode::PaymentAndSave),
             amount: Some("25.00".parse().unwrap()),
             tip_amount: Some("14.50".parse().unwrap()),
@@ -486,8 +540,6 @@ mod tests {
             return_url: Some("https://example.com/done".into()),
             skip_address_verification: true,
             page_name: Some("Checkout".into()),
-            payment_notes: Some("Deposit".into()),
-            after_completion_message: Some("Thank you.".into()),
             expires_at: Some("2027-02-19T20:24:52.934Z".into()),
             metadata: vec!["orderId=9921".into()],
             card_enabled: true,
@@ -506,8 +558,8 @@ mod tests {
         assert!(body.get("taxAmount").is_none());
         assert_eq!(body["paymentMethods"]["ach"]["fasterProcessing"], true);
         assert_eq!(body["paymentMethods"]["ach"]["enabled"], true);
-        assert_eq!(body["mode"], "PaymentAndSave");
-        assert_eq!(body["amount"].to_string(), "25.00");
+        assert_eq!(body["paymentSessionMode"], "PaymentAndSave");
+        assert_eq!(body["baseAmount"].to_string(), "25.00");
         assert_eq!(body["tipAmount"].to_string(), "14.50");
         assert_eq!(body["customerId"], "cus-1");
         assert_eq!(body["customerHandling"], "TokenOnly");
@@ -515,9 +567,7 @@ mod tests {
         assert_eq!(body["returnUrl"], "https://example.com/done");
         assert_eq!(body["skipAddressVerification"], true);
         assert_eq!(body["pageName"], "Checkout");
-        assert_eq!(body["paymentNotes"], "Deposit");
-        assert_eq!(body["afterCompletionMessage"], "Thank you.");
-        assert_eq!(body["expiresAt"], "2027-02-19T20:24:52.934Z");
+        assert_eq!(body["expiresOn"], "2027-02-19T20:24:52.934Z");
         assert_eq!(body["metadata"]["orderId"], "9921");
         assert_eq!(body["paymentMethods"]["card"]["processorId"], "pp-card");
         assert_eq!(body["paymentMethods"]["ach"]["processorId"], "pp-ach");
@@ -551,8 +601,8 @@ mod tests {
             ..Default::default()
         };
         let body = build_create_payment_session_body(&args).unwrap();
-        assert_eq!(body["mode"], "SaveMethod");
-        assert_eq!(body["amount"].to_string(), "0");
+        assert_eq!(body["paymentSessionMode"], "SaveMethod");
+        assert_eq!(body["baseAmount"].to_string(), "0");
     }
 
     /// And a vault-only session with money on it is a contradiction.
@@ -628,20 +678,6 @@ mod tests {
                 "--page-name",
                 CreatePaymentSessionArgs {
                     page_name: s("P"),
-                    ..Default::default()
-                },
-            ),
-            (
-                "--payment-notes",
-                CreatePaymentSessionArgs {
-                    payment_notes: s("N"),
-                    ..Default::default()
-                },
-            ),
-            (
-                "--after-completion-message",
-                CreatePaymentSessionArgs {
-                    after_completion_message: s("M"),
                     ..Default::default()
                 },
             ),
@@ -749,7 +785,7 @@ mod tests {
             ..Default::default()
         };
         let body = build_create_payment_session_body(&args).unwrap();
-        assert!(body.get("amount").is_none(), "{body}");
+        assert!(body.get("baseAmount").is_none(), "{body}");
     }
 
     /// Only the first `=` separates a metadata pair: a query string or a URL
@@ -801,8 +837,8 @@ mod tests {
     fn absent_flags_are_omitted_rather_than_nulled() {
         let body = build_create_payment_session_body(&CreatePaymentSessionArgs::default()).unwrap();
         for key in [
-            "mode",
-            "amount",
+            "paymentSessionMode",
+            "baseAmount",
             "tipAmount",
             "customerId",
             "customerHandling",
@@ -810,13 +846,83 @@ mod tests {
             "returnUrl",
             "skipAddressVerification",
             "pageName",
-            "paymentNotes",
-            "afterCompletionMessage",
-            "expiresAt",
+            "expiresOn",
             "metadata",
             "paymentMethods",
         ] {
             assert!(body.get(key).is_none(), "{key} should be absent");
+        }
+    }
+
+    /// Each session type is created at its own route.
+    #[test]
+    fn each_type_names_its_own_route() {
+        assert_eq!(
+            SessionType::Checkout.route(),
+            "/v2/payment-sessions/checkout"
+        );
+        assert_eq!(
+            SessionType::Elements.route(),
+            "/v2/payment-sessions/elements"
+        );
+    }
+
+    /// Checkout refuses `SaveMethod`: without `--type` a save-method session
+    /// is an Elements session, and `--type checkout` with it is refused.
+    #[test]
+    fn a_save_method_session_defaults_to_elements_and_refuses_checkout() {
+        let typed = |session_type, mode| {
+            resolved_type(&CreatePaymentSessionArgs {
+                session_type,
+                mode,
+                ..Default::default()
+            })
+        };
+        use SessionMode::*;
+        use SessionType::*;
+        assert_eq!(typed(None, None).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(Payment)).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(PaymentAndSave)).unwrap(), Checkout);
+        assert_eq!(typed(None, Some(SaveMethod)).unwrap(), Elements);
+        assert_eq!(typed(Some(Elements), Some(SaveMethod)).unwrap(), Elements);
+        assert_eq!(typed(Some(Checkout), Some(Payment)).unwrap(), Checkout);
+        let err = typed(Some(Checkout), Some(SaveMethod))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("--type elements"), "{err}");
+    }
+
+    /// An Elements session has no hosted page, and the API refuses the
+    /// fields that configure one, so each is refused here and named.
+    #[test]
+    fn an_elements_session_refuses_the_hosted_page_flags() {
+        for (flag, args) in [
+            (
+                "--return-url",
+                CreatePaymentSessionArgs {
+                    return_url: Some("https://example.com".into()),
+                    ..Default::default()
+                },
+            ),
+            (
+                "--page-name",
+                CreatePaymentSessionArgs {
+                    page_name: Some("P".into()),
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let args = CreatePaymentSessionArgs {
+                session_type: Some(SessionType::Elements),
+                ..args
+            };
+            let err = build_create_payment_session_body(&args)
+                .unwrap_err()
+                .to_string();
+            assert!(
+                err.contains("elements") && err.contains(flag),
+                "{flag}: {err}"
+            );
         }
     }
 }

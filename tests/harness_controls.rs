@@ -116,7 +116,7 @@ fn conformance_rejects_a_valid_body_on_the_wrong_operation() {
     });
 }
 
-/// `merchantId` is a documented filter the server ignores. An undeclared
+/// The server ignores a query parameter it does not know. An undeclared
 /// query parameter is therefore invisible at runtime, and conformance is the
 /// only layer that can see it.
 #[test]
@@ -150,7 +150,7 @@ fn conformance_rejects_an_omitted_required_query_parameter() {
     };
     assert_rejects("required query parameter", || {
         spec::assert_exchange_conforms(
-            "flute-v2-post-payment-methods-paymentMethodId-set-default",
+            "flute-v2-post-payment-methods-paymentmethodid-set-default",
             &req,
             &ResponseFixture {
                 status: 200,
@@ -261,20 +261,13 @@ fn conformance_rejects_a_content_type_the_operation_does_not_declare() {
 
 #[test]
 fn conformance_rejects_an_invented_body_on_a_bodyless_success() {
-    let req = RequestFixture {
-        method: "GET".into(),
-        path: "/v2/ping".into(),
-        path_params: vec![],
-        query: vec![],
-        content_type: None,
-        body: None,
-    };
+    let req = link_delete_exchange().request;
     assert_rejects("declares no body, fixture invents one", || {
         spec::assert_exchange_conforms(
-            "flute-v2-get-ping",
+            "flute-v2-delete-payment-links-paymentlinkid",
             &req,
             &ResponseFixture {
-                status: 200,
+                status: 204,
                 body: Some(json!({"ok": true})),
             },
         );
@@ -394,7 +387,7 @@ fn the_capture_method_exemption_does_not_apply_to_a_neighbouring_operation() {
     };
     assert_rejects("does not conform", || {
         spec::assert_exchange_conforms(
-            "flute-v2-post-transactions-transactionId-capture",
+            "flute-v2-post-transactions-transactionid-capture",
             &req,
             &resp,
         );
@@ -496,26 +489,43 @@ fn coverage_rejects_an_operation_with_no_contract() {
     });
 }
 
+fn link_delete_exchange() -> Exchange {
+    Exchange {
+        request: RequestFixture {
+            method: "DELETE".into(),
+            path: "/v2/payment-links/pl_1".into(),
+            path_params: vec![("paymentLinkId".into(), "pl_1".into())],
+            query: vec![],
+            content_type: None,
+            body: None,
+        },
+        response: ResponseFixture {
+            status: 204,
+            body: None,
+        },
+    }
+}
+
 static VARIANT_CLAIMING_A_BODY: &[Variant] = &[Variant {
     name: "default",
     exchange: || Exchange {
-        request: ping_exchange().request,
+        request: link_delete_exchange().request,
         response: ResponseFixture {
-            status: 200,
+            status: 204,
             body: Some(json!({"ok": true})),
         },
     },
-    live: Live::Test("live_ping_succeeds"),
+    live: Live::Skip("a control fixture"),
 }];
 
 static CONTRACT_CLAIMING_A_BODY: &[Contract] = &[Contract {
-    operation_id: "flute-v2-get-ping",
-    route: "GET /v2/ping",
-    mapping: Mapping::Command("ping"),
+    operation_id: "flute-v2-delete-payment-links-paymentlinkid",
+    route: "DELETE /v2/payment-links/{paymentLinkId}",
+    mapping: Mapping::Command("payment-links delete"),
     variants: VARIANT_CLAIMING_A_BODY,
 }];
 
-/// Both directions: the spec says `GET /v2/ping` answers 200 with no body, so
+/// Both directions: the spec says a payment-link delete answers 204 with no body, so
 /// a fixture claiming one must fail even though the earlier check would only
 /// have caught the reverse.
 #[test]
@@ -632,7 +642,7 @@ fn leaf_derivation_descends_a_nullable_array() {
             .any(|(o, x)| o == "flute-v2-post-customers" && x == f)
     };
     assert!(
-        has("/paymentMethodsCards/[]/cardNumber"),
+        has("/paymentMethods/[]/cardNumber"),
         "a nullable array's element leaves are missing; the walker stopped at \
          the container. Fields seen: {:?}",
         fields
@@ -641,7 +651,7 @@ fn leaf_derivation_descends_a_nullable_array() {
             .collect::<Vec<_>>()
     );
     assert!(
-        !has("/paymentMethodsCards"),
+        !has("/paymentMethods"),
         "the container is a row; a container never accounts for its descendants"
     );
 }
@@ -726,7 +736,7 @@ fn payment_session(body: serde_json::Value) -> (RequestFixture, ResponseFixture)
     (
         RequestFixture {
             method: "POST".into(),
-            path: "/v2/payment-sessions".into(),
+            path: "/v2/payment-sessions/checkout".into(),
             path_params: vec![],
             query: vec![],
             content_type: None,
@@ -734,30 +744,28 @@ fn payment_session(body: serde_json::Value) -> (RequestFixture, ResponseFixture)
         },
         ResponseFixture {
             status: 200,
-            body: Some(json!({"id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"})),
+            body: Some(json!({"paymentSessionId": "3fa85f64-5717-4562-b3fc-2c963f66afa6"})),
         },
     )
 }
 
 fn assert_payment_session(body: serde_json::Value) {
     let (req, resp) = payment_session(body);
-    spec::assert_exchange_conforms("flute-v2-post-payment-sessions", &req, &resp);
+    spec::assert_exchange_conforms("flute-v2-post-payment-sessions-checkout", &req, &resp);
 }
 
-/// The exempt value must pass, or the controls below prove nothing.
-/// `amount` declares `minimum: 0.01` and its own description says a
-/// `SaveMethod` session's amount must be **zero**.
+/// `SessionMode` says a `SaveMethod` session's amount must be **zero**, and
+/// `baseAmount` declares no minimum that refuses it.
 #[test]
 fn conformance_accepts_the_documented_zero_amount_on_a_vault_only_session() {
     assert_payment_session(json!({
-        "mode": "SaveMethod",
-        "amount": amount("0"),
+        "paymentSessionMode": "SaveMethod",
+        "baseAmount": amount("0"),
         "customerHandling": "CreateCustomer"}));
 }
 
-/// **The relaxation is one property of one operation.** A minimum declared
-/// elsewhere still holds — the relaxed schema is copied rather than mutated,
-/// and `RELAXED` is shared by every operation.
+/// A minimum declared on a request property is enforced: a zero tip on a POS
+/// sale fails conformance.
 #[test]
 fn conformance_still_enforces_a_minimum_on_another_operation() {
     let req = RequestFixture {
@@ -784,106 +792,19 @@ fn conformance_still_enforces_a_minimum_on_another_operation() {
     });
 }
 
-/// And the type still holds on the relaxed property: an amount is a number,
-/// and dropping a bound is not dropping the schema.
+/// An amount is a number, so a string zero fails conformance.
 #[test]
-fn conformance_still_type_checks_the_property_whose_minimum_is_relaxed() {
+fn conformance_type_checks_a_payment_session_amount() {
     assert_rejects("does not conform", || {
-        assert_payment_session(json!({"mode": "SaveMethod", "amount": "0"}));
+        assert_payment_session(json!({"paymentSessionMode": "SaveMethod", "baseAmount": "0"}));
     });
 }
 
-/// `additionalProperties: false` is untouched, so an undeclared key is still
-/// rejected on the same operation.
+/// `additionalProperties: false` rejects an undeclared key on a payment
+/// session.
 #[test]
-fn conformance_still_rejects_an_undeclared_key_on_a_payment_session() {
+fn conformance_rejects_an_undeclared_key_on_a_payment_session() {
     assert_rejects("does not conform", || {
-        assert_payment_session(json!({"amount": amount("0"), "notAField": 1}));
-    });
-}
-
-// ── Relaxing one property's pattern, and only that ──────────────────────────
-
-fn share_receipt(body: serde_json::Value) -> (RequestFixture, ResponseFixture) {
-    (
-        RequestFixture {
-            method: "POST".into(),
-            path: "/v2/transactions/txn_1/share-receipt".into(),
-            path_params: vec![("transactionId".into(), "txn_1".into())],
-            query: vec![],
-            content_type: None,
-            body: Some(body),
-        },
-        ResponseFixture {
-            status: 200,
-            body: None,
-        },
-    )
-}
-
-fn assert_share_receipt(body: serde_json::Value) {
-    let (req, resp) = share_receipt(body);
-    spec::assert_exchange_conforms(
-        "flute-v2-post-transactions-transactionId-share-receipt",
-        &req,
-        &resp,
-    );
-}
-
-/// The exempt value must pass, or the controls below prove nothing.
-/// `shareBy` is described as `Email`, `None` or `Sms`, and declares a phone
-/// number's pattern.
-#[test]
-fn conformance_accepts_the_documented_share_by_value() {
-    assert_share_receipt(json!({
-        "shareBy": "Sms",
-        "recipient": "+14155552309",
-        "hasCustomerConsent": true}));
-}
-
-/// **The relaxation is one property's pattern, not the body's.** `recipient`
-/// carries its own E.164 pattern and must still be enforced.
-#[test]
-fn conformance_still_enforces_the_neighbouring_pattern() {
-    assert_rejects("does not conform", || {
-        assert_share_receipt(json!({
-            "shareBy": "Sms",
-            "recipient": "ada@example.com",
-            "hasCustomerConsent": true}));
-    });
-}
-
-/// It relaxes a constraint, not the requirement. A pointer strip could not
-/// express this case, which is why the rule exists: dropping `shareBy` would
-/// fail as a missing required property rather than pass.
-#[test]
-fn conformance_still_requires_the_relaxed_property() {
-    assert_rejects("does not conform", || {
-        assert_share_receipt(json!({
-            "recipient": "+14155552309",
-            "hasCustomerConsent": true}));
-    });
-}
-
-/// And the type still holds: a number is not a share-by method.
-#[test]
-fn conformance_still_type_checks_the_relaxed_property() {
-    assert_rejects("does not conform", || {
-        assert_share_receipt(json!({
-            "shareBy": 42,
-            "recipient": "+14155552309",
-            "hasCustomerConsent": true}));
-    });
-}
-
-/// `additionalProperties: false` is untouched, so the operation's own request
-/// example — which sends `mobilePhoneNumber` and omits both required fields —
-/// is still rejected.
-#[test]
-fn conformance_rejects_the_share_receipt_operations_own_request_example() {
-    assert_rejects("does not conform", || {
-        assert_share_receipt(json!({
-            "mobilePhoneNumber": "+15551234567",
-            "hasCustomerConsent": true}));
+        assert_payment_session(json!({"baseAmount": amount("0"), "notAField": 1}));
     });
 }

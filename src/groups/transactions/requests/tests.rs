@@ -1,6 +1,6 @@
 use super::*;
 use crate::cli::address::BillingArgs;
-use crate::cli::common::{AccountHolderType, AccountType, PaginationArgs, PricingType};
+use crate::cli::common::{AccountHolderType, AccountType, PaginationArgs, PricingType, TaxMode};
 
 #[test]
 fn an_unfiltered_transaction_list_sends_nothing() {
@@ -31,7 +31,6 @@ fn every_transaction_filter_reaches_the_query_under_its_wire_name() {
         transaction_status: Some(TransactionStatus::Captured),
         payment_method_type: Some("Card".into()),
         customer_id: Some("cus_1".into()),
-        merchant_id: Some("mer_1".into()),
         min_amount: Some("1.00".parse().unwrap()),
         max_amount: Some("999.99".parse().unwrap()),
         reference_id: Some("ref-1".into()),
@@ -53,7 +52,6 @@ fn every_transaction_filter_reaches_the_query_under_its_wire_name() {
             "transactionStatus",
             "paymentMethodType",
             "customerId",
-            "merchantId",
             "minAmount",
             "maxAmount",
             "referenceId"
@@ -637,11 +635,10 @@ fn a_partial_reversal_is_let_through_only_for_a_settled_card() {
 #[test]
 fn an_empty_id_filter_on_the_transaction_list_is_refused() {
     type Set = fn(&mut ListTransactionsArgs, Option<String>);
-    let cases: [(&str, Set); 5] = [
+    let cases: [(&str, Set); 4] = [
         ("--source-id", |a, v| a.source_id = v),
         ("--batch-id", |a, v| a.batch_id = v),
         ("--customer-id", |a, v| a.customer_id = v),
-        ("--merchant-id", |a, v| a.merchant_id = v),
         ("--reference-id", |a, v| a.reference_id = v),
     ];
     for (flag, set) in cases {
@@ -653,5 +650,47 @@ fn an_empty_id_filter_on_the_transaction_list_is_refused() {
                 .to_string();
             assert!(err.contains(&format!("{flag} needs a value")), "{err}");
         }
+    }
+}
+
+/// Tax is `--tax-mode` with exactly one of `--tax-rate` or `--tax-amount`,
+/// or none of the three. Every other combination is refused before the wire.
+#[test]
+fn calculate_amount_takes_tax_as_a_mode_with_one_of_rate_or_amount() {
+    let args =
+        |mode: Option<TaxMode>, rate: Option<&str>, amount: Option<&str>| CalculateAmountArgs {
+            base_amount: "100.00".parse().unwrap(),
+            tax_mode: mode,
+            tax_rate: rate.map(|r| r.parse().unwrap()),
+            tax_amount: amount.map(|a| a.parse().unwrap()),
+            ..Default::default()
+        };
+    let ex = Some(TaxMode::Exclusive);
+
+    let body = build_calculate_amount_body(&args(ex, Some("8.25"), None)).unwrap();
+    assert_eq!(body["taxMode"], "Exclusive");
+    assert_eq!(body["taxRate"], serde_json::json!(8.25));
+    assert!(body.get("taxAmount").is_none(), "{body}");
+
+    let body =
+        build_calculate_amount_body(&args(Some(TaxMode::Inclusive), None, Some("1.00"))).unwrap();
+    assert_eq!(body["taxMode"], "Inclusive");
+    assert_eq!(body["taxAmount"].to_string(), "1.00");
+    assert!(body.get("taxRate").is_none(), "{body}");
+
+    let body = build_calculate_amount_body(&args(None, None, None)).unwrap();
+    assert!(body.get("taxMode").is_none(), "{body}");
+
+    for (mode, rate, amount, says) in [
+        (ex, None, None, "--tax-mode needs one of"),
+        (ex, Some("8.25"), Some("1.00"), "cannot be used together"),
+        (None, Some("8.25"), Some("1.00"), "cannot be used together"),
+        (None, Some("8.25"), None, "need --tax-mode"),
+        (None, None, Some("1.00"), "need --tax-mode"),
+    ] {
+        let err = build_calculate_amount_body(&args(mode, rate, amount))
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(says), "{mode:?} {rate:?} {amount:?}: {err}");
     }
 }

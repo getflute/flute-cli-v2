@@ -60,7 +60,7 @@ async fn terminal_status_exchange_matches_the_contract() {
     let server = support::mock_with_token().await;
     let ex = support::mount(
         &server,
-        "flute-v2-get-terminals-terminalId-status",
+        "flute-v2-get-terminals-terminalid-status",
         "default",
     )
     .await;
@@ -84,7 +84,7 @@ async fn the_two_terminal_reads_carry_their_own_envelope_names() {
     .await;
     support::mount(
         &server,
-        "flute-v2-get-terminals-terminalId-status",
+        "flute-v2-get-terminals-terminalid-status",
         "default",
     )
     .await;
@@ -145,7 +145,7 @@ async fn terminal_status_table_shows_the_diagnostic_fields() {
     let server = support::mock_with_token().await;
     support::mount(
         &server,
-        "flute-v2-get-terminals-terminalId-status",
+        "flute-v2-get-terminals-terminalid-status",
         "default",
     )
     .await;
@@ -171,7 +171,7 @@ async fn terminal_reads_print_only_ids_in_quiet_mode() {
     .await;
     support::mount(
         &server,
-        "flute-v2-get-terminals-terminalId-status",
+        "flute-v2-get-terminals-terminalid-status",
         "default",
     )
     .await;

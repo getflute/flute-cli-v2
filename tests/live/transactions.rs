@@ -10,6 +10,8 @@ fn live_saved_card_sale() {
     let stored = json(&[
         "payment-methods",
         "add-card",
+        "--name",
+        "flute2 live",
         "--card",
         "4111111111111111",
         "--cvv",
@@ -146,6 +148,8 @@ fn live_saved_ach_debit_for_a_customer_needs_no_billing_address() {
     let stored = json(&[
         "payment-methods",
         "add-ach",
+        "--name",
+        "flute2 live",
         "--account",
         "123456783",
         "--routing",
@@ -201,7 +205,8 @@ fn live_saved_ach_debit_for_a_customer_needs_no_billing_address() {
 
 /// Level 2 and level 3 data, plus the extra amounts. v2 declares seventeen of
 /// these fields, and nothing but a live call says the API accepts them
-/// together.
+/// together. `--pricing-type` is left out: the API accepts it only from a
+/// Dual Pricing merchant, and the sandbox merchant is not one.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_card_sale_with_level_three_data() {
@@ -240,8 +245,6 @@ fn live_card_sale_with_level_three_data() {
         "4.99",
         "--l3-product",
         "productName=Widget,productCode=W-1,unitPrice=9.99,quantity=2",
-        "--pricing-type",
-        "card",
         "--customer-initiated",
         "--reference-id",
         &unique_reference_id(),
@@ -541,6 +544,36 @@ fn live_calculate_amount() {
         v["data"]["creditCard"].is_object() || v["data"]["cash"].is_object(),
         "{v}"
     );
+}
+
+/// Tax is `--tax-mode` with exactly one of `--tax-rate` or `--tax-amount`.
+/// Each of the four pairings is accepted and reported back per method.
+#[test]
+#[ignore = "live sandbox; opt in with --ignored"]
+fn live_calculate_amount_with_tax() {
+    account(Merchant);
+    for (mode, flag, value) in [
+        ("exclusive", "--tax-rate", "8.25"),
+        ("inclusive", "--tax-rate", "8.25"),
+        ("exclusive", "--tax-amount", "8.25"),
+        ("inclusive", "--tax-amount", "8.25"),
+    ] {
+        let v = json(&[
+            "transactions",
+            "calculate-amount",
+            "--amount",
+            "100.00",
+            "--pricing-type",
+            "card",
+            "--tax-mode",
+            mode,
+            flag,
+            value,
+        ]);
+        let card = &v["data"]["creditCard"];
+        assert!(card["taxAmount"].is_number(), "{mode} {flag}: {v}");
+        assert!(card["taxRate"].is_number(), "{mode} {flag}: {v}");
+    }
 }
 
 /// 200 with no body, so the confirmation comes from the request.

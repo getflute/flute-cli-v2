@@ -2,12 +2,18 @@
 source: tests/snapshots.rs
 expression: help_for(&args)
 ---
-List merchant API keys (GET /v2/api-keys)
+List the API keys of the merchants the partner account manages (GET /v2/partner/api-keys). Revoked keys are not listed
 
 Usage: flute2 api-keys list [OPTIONS]
 
 Options:
-      --merchant-id <MERCHANT_ID>  Filter by merchant UUID (optional)
+      --page-index <PAGE_INDEX>    Page number to fetch. Zero-based, at most 100000
+      --page-size <PAGE_SIZE>      Maximum results per page (1-100). Omit it to use the server's default
+      --all                        Fetch every page until the collection is exhausted
+      --merchant-id <MERCHANT_ID>  List only this merchant's keys. Omit for every merchant's
+      --sort-by <SORT_BY>          Sort results by this field [possible values: apiKeyName, createdOn, lastUsedOn]
+      --asc                        Sort ascending. With neither `--asc` nor `--desc`, the server's default order applies
+      --desc                       Sort descending
   -h, --help                       Print help
 
 Global options:

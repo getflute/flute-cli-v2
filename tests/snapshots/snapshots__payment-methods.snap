@@ -1,5 +1,6 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 Payment-method vault operations (list, get, add-card, add-ach, update, delete, set-default)
@@ -9,7 +10,7 @@ Usage: flute2 payment-methods [OPTIONS] <COMMAND>
 Commands:
   list         List vaulted payment methods (GET /v2/payment-methods)
   get          Fetch a single payment method by ID (GET /v2/payment-methods/{paymentMethodId})
-  add-card     Vault a card (POST /v2/payment-methods/cards)
+  add-card     Vault a card (POST /v2/payment-methods/card)
   add-ach      Vault an ACH account (POST /v2/payment-methods/ach)
   update       Rename a vaulted payment method (PATCH /v2/payment-methods/{paymentMethodId})
   delete       Delete a payment method from the vault (DELETE /v2/payment-methods/{paymentMethodId})

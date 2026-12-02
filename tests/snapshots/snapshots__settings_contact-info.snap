@@ -1,8 +1,9 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
-Show the account's contact information (GET /v2/settings/contact-information)
+Show the account's locations and their contact details (GET /v2/settings/locations)
 
 Usage: flute2 settings contact-info [OPTIONS]
 

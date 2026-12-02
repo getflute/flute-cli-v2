@@ -1,364 +1,7 @@
 {
- "bundle_sha256": "35a7f7da7200ee443462564b66f0b8ff7d1fa3c82ae1b9edc0b53058c004a250",
- "operation_count": 57,
+ "bundle_sha256": "4fcc9fdbbc158a9f64a03b7b443500285f6e7b6a97b28a610bafccc21a0f0340",
+ "operation_count": 53,
  "operations": [
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "api-keys",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-api-keys",
-   "path": "/v2/api-keys",
-   "query": [
-    {
-     "default": null,
-     "enum": null,
-     "format": "uuid",
-     "maximum": null,
-     "minimum": null,
-     "name": "merchantId",
-     "required": false,
-     "type": "string"
-    }
-   ],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "GetApiKeysResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "CreateApiKeyRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "api-keys",
-   "leaves": [
-    "/apiKeyName",
-    "/merchantId"
-   ],
-   "method": "POST",
-   "operation_id": "flute-v2-post-api-keys",
-   "path": "/v2/api-keys",
-   "query": [],
-   "request_body_required_flag": true,
-   "required_fields": [
-    "apiKeyName",
-    "merchantId"
-   ],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "CreateApiKeyResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "api-keys",
-   "leaves": [],
-   "method": "DELETE",
-   "operation_id": "flute-v2-delete-api-keys-clientid",
-   "path": "/v2/api-keys/{clientId}",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "applications",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-applications",
-   "path": "/v2/applications",
-   "query": [
-    {
-     "default": 0,
-     "enum": null,
-     "format": "int32",
-     "maximum": null,
-     "minimum": 0,
-     "name": "pageIndex",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": 20,
-     "enum": null,
-     "format": "int32",
-     "maximum": 100,
-     "minimum": 1,
-     "name": "pageSize",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": null,
-     "maximum": null,
-     "minimum": null,
-     "name": "applicationStatus",
-     "required": false,
-     "type": null
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "uuid",
-     "maximum": null,
-     "minimum": null,
-     "name": "applicationId",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "date",
-     "maximum": null,
-     "minimum": null,
-     "name": "createdFrom",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "date",
-     "maximum": null,
-     "minimum": null,
-     "name": "createdTo",
-     "required": false,
-     "type": "string"
-    }
-   ],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "AllFields",
-      "CancelledApplications",
-      "FilteredByStatus",
-      "NoResults",
-      "SeveralApplications"
-     ],
-     "schema": "PageOfListApplicationsResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "CreateApplicationRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "applications",
-   "leaves": [
-    "/achProcessor",
-    "/achProcessorData/billingAccount",
-    "/achProcessorData/billingAccountName",
-    "/achProcessorData/billingBank",
-    "/achProcessorData/billingRouting",
-    "/achProcessorData/customerType",
-    "/achProcessorData/highTicketAch",
-    "/achProcessorData/highTicketAchPayouts",
-    "/achProcessorData/monthlyVolumeAch",
-    "/achProcessorData/monthlyVolumeAchPayouts",
-    "/achProcessorData/paymentAuthorizationType",
-    "/achProcessorData/statementDescriptor",
-    "/achProcessorData/ticketCountAch",
-    "/achProcessorData/ticketCountAchPayouts",
-    "/achProcessorData/useOfPaymentServiceDescription",
-    "/authorizedSigner/address/addressLine1",
-    "/authorizedSigner/address/addressLine2",
-    "/authorizedSigner/address/city",
-    "/authorizedSigner/address/countryCode",
-    "/authorizedSigner/address/postalCode",
-    "/authorizedSigner/address/regionCode",
-    "/authorizedSigner/dateOfBirth",
-    "/authorizedSigner/email",
-    "/authorizedSigner/firstName",
-    "/authorizedSigner/lastName",
-    "/authorizedSigner/phoneNumber",
-    "/authorizedSigner/ssn",
-    "/authorizedSigner/title",
-    "/businessInformation/avgDaysToDelivery",
-    "/businessInformation/bankInfo/account",
-    "/businessInformation/bankInfo/accountName",
-    "/businessInformation/bankInfo/bank",
-    "/businessInformation/bankInfo/routing",
-    "/businessInformation/businessEmail",
-    "/businessInformation/businessEstablishedDate",
-    "/businessInformation/businessPhone",
-    "/businessInformation/customerServicePhone",
-    "/businessInformation/dbaName",
-    "/businessInformation/desiredLimits/avgTicketAmex",
-    "/businessInformation/desiredLimits/avgTicketVMcD",
-    "/businessInformation/desiredLimits/highTicketAmex",
-    "/businessInformation/desiredLimits/highTicketVMcD",
-    "/businessInformation/desiredLimits/monthlyAmex",
-    "/businessInformation/desiredLimits/monthlyVMcD",
-    "/businessInformation/detailedExplanationWhatDoYouSell",
-    "/businessInformation/documentationMailingAddress",
-    "/businessInformation/eCommerce",
-    "/businessInformation/isMerchantOptsOutReceivingFutureCommercialFromAmex",
-    "/businessInformation/keyed",
-    "/businessInformation/legalName",
-    "/businessInformation/maxDaysToDelivery",
-    "/businessInformation/mccCodeAliasId",
-    "/businessInformation/merchantType",
-    "/businessInformation/minDaysToDelivery",
-    "/businessInformation/sellingOutsideOfUs",
-    "/businessInformation/siteInspectionType",
-    "/businessInformation/swiped",
-    "/businessInformation/taxId",
-    "/businessInformation/typeOfBusiness",
-    "/businessInformation/website",
-    "/deliveryMethod",
-    "/email",
-    "/isLegalAddressTheSame",
-    "/isPrimaryContactTheSame",
-    "/legalAddress/addressLine1",
-    "/legalAddress/addressLine2",
-    "/legalAddress/city",
-    "/legalAddress/countryCode",
-    "/legalAddress/postalCode",
-    "/legalAddress/regionCode",
-    "/locationAddress/addressLine1",
-    "/locationAddress/addressLine2",
-    "/locationAddress/city",
-    "/locationAddress/countryCode",
-    "/locationAddress/locationIfOther",
-    "/locationAddress/postalCode",
-    "/locationAddress/regionCode",
-    "/locationAddress/typeOfLocation",
-    "/metadata",
-    "/owner1/address/addressLine1",
-    "/owner1/address/addressLine2",
-    "/owner1/address/city",
-    "/owner1/address/countryCode",
-    "/owner1/address/postalCode",
-    "/owner1/address/regionCode",
-    "/owner1/dateOfBirth",
-    "/owner1/email",
-    "/owner1/firstName",
-    "/owner1/lastName",
-    "/owner1/ownership",
-    "/owner1/phoneNumber",
-    "/owner1/ssn",
-    "/owner1/title",
-    "/owner2/address/addressLine1",
-    "/owner2/address/addressLine2",
-    "/owner2/address/city",
-    "/owner2/address/countryCode",
-    "/owner2/address/postalCode",
-    "/owner2/address/regionCode",
-    "/owner2/dateOfBirth",
-    "/owner2/email",
-    "/owner2/firstName",
-    "/owner2/lastName",
-    "/owner2/ownership",
-    "/owner2/phoneNumber",
-    "/owner2/ssn",
-    "/owner2/title",
-    "/owner3/address/addressLine1",
-    "/owner3/address/addressLine2",
-    "/owner3/address/city",
-    "/owner3/address/countryCode",
-    "/owner3/address/postalCode",
-    "/owner3/address/regionCode",
-    "/owner3/dateOfBirth",
-    "/owner3/email",
-    "/owner3/firstName",
-    "/owner3/lastName",
-    "/owner3/ownership",
-    "/owner3/phoneNumber",
-    "/owner3/ssn",
-    "/owner3/title",
-    "/owner4/address/addressLine1",
-    "/owner4/address/addressLine2",
-    "/owner4/address/city",
-    "/owner4/address/countryCode",
-    "/owner4/address/postalCode",
-    "/owner4/address/regionCode",
-    "/owner4/dateOfBirth",
-    "/owner4/email",
-    "/owner4/firstName",
-    "/owner4/lastName",
-    "/owner4/ownership",
-    "/owner4/phoneNumber",
-    "/owner4/ssn",
-    "/owner4/title",
-    "/partnerUserId",
-    "/pricingTemplateIds/[]",
-    "/primaryContact/email",
-    "/primaryContact/firstName",
-    "/primaryContact/lastName",
-    "/primaryContact/phoneNumber",
-    "/primaryContact/title",
-    "/processorId",
-    "/scheduleAId",
-    "/splitProfileId"
-   ],
-   "method": "POST",
-   "operation_id": "flute-v2-post-applications",
-   "path": "/v2/applications",
-   "query": [],
-   "request_body_required_flag": true,
-   "required_fields": [
-    "businessInformation",
-    "deliveryMethod",
-    "email",
-    "partnerUserId",
-    "processorId",
-    "scheduleAId",
-    "splitProfileId"
-   ],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "AllFields",
-      "Email",
-      "Iframe",
-      "PartnerDirect"
-     ],
-     "schema": "CreateApplicationResponseDto",
-     "status": 200
-    }
-   ]
-  },
   {
    "additional_properties": null,
    "body_schema": null,
@@ -397,7 +40,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -414,22 +57,22 @@
      "type": "integer"
     },
     {
-     "default": false,
+     "default": "createdOn",
      "enum": null,
      "format": null,
      "maximum": null,
      "minimum": null,
-     "name": "asc",
+     "name": "sortBy",
      "required": false,
-     "type": "boolean"
+     "type": "string"
     },
     {
-     "default": null,
+     "default": "desc",
      "enum": null,
      "format": null,
      "maximum": null,
      "minimum": null,
-     "name": "orderBy",
+     "name": "sortOrder",
      "required": false,
      "type": "string"
     },
@@ -476,7 +119,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "createdFrom",
@@ -486,7 +129,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "createdTo",
@@ -522,21 +165,22 @@
     "/billingAddress/stateCode",
     "/companyName",
     "/email",
+    "/externalId",
     "/firstName",
     "/hasSmsConsent",
     "/lastName",
     "/mobilePhoneNumber",
-    "/paymentMethodsAchAccounts/[]/accountHolderType",
-    "/paymentMethodsAchAccounts/[]/accountNumber",
-    "/paymentMethodsAchAccounts/[]/accountType",
-    "/paymentMethodsAchAccounts/[]/paymentName",
-    "/paymentMethodsAchAccounts/[]/routingNumber",
-    "/paymentMethodsAchAccounts/[]/taxId",
-    "/paymentMethodsCards/[]/cardNumber",
-    "/paymentMethodsCards/[]/expirationMonth",
-    "/paymentMethodsCards/[]/expirationYear",
-    "/paymentMethodsCards/[]/paymentName",
-    "/paymentMethodsCards/[]/securityCode",
+    "/paymentMethods/[]/accountHolderType",
+    "/paymentMethods/[]/accountNumber",
+    "/paymentMethods/[]/accountRoutingNumber",
+    "/paymentMethods/[]/accountType",
+    "/paymentMethods/[]/cardNumber",
+    "/paymentMethods/[]/expirationMonth",
+    "/paymentMethods/[]/expirationYear",
+    "/paymentMethods/[]/paymentMethodName",
+    "/paymentMethods/[]/paymentMethodType",
+    "/paymentMethods/[]/securityCode",
+    "/paymentMethods/[]/taxId",
     "/shippingAddress/addressLine1",
     "/shippingAddress/addressLine2",
     "/shippingAddress/city",
@@ -559,7 +203,7 @@
      "bodyless": false,
      "example": true,
      "examples": [],
-     "schema": "CreateCustomerResponseDto",
+     "schema": "CustomerDto",
      "status": 200
     }
    ]
@@ -582,7 +226,7 @@
      "example": false,
      "examples": [],
      "schema": null,
-     "status": 200
+     "status": 204
     }
    ]
   },
@@ -603,7 +247,7 @@
      "bodyless": false,
      "example": true,
      "examples": [],
-     "schema": "GetCustomerResponseDto",
+     "schema": "CustomerDto",
      "status": 200
     }
    ]
@@ -644,10 +288,276 @@
    "required_fields": [],
    "responses": [
     {
+     "bodyless": false,
+     "example": true,
+     "examples": [],
+     "schema": "CustomerDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "partner",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-partner-api-keys",
+   "path": "/v2/partner/api-keys",
+   "query": [
+    {
+     "default": 0,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100000,
+     "minimum": 0,
+     "name": "pageIndex",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": 20,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100,
+     "minimum": 1,
+     "name": "pageSize",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "UUID",
+     "maximum": null,
+     "minimum": null,
+     "name": "merchantId",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": "createdOn",
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortBy",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": "desc",
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortOrder",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "AllMerchants",
+      "FilteredByMerchant",
+      "NoKeys"
+     ],
+     "schema": "PageOfApiKeyDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "CreateApiKeyRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "partner",
+   "leaves": [
+    "/apiKeyName",
+    "/merchantId"
+   ],
+   "method": "POST",
+   "operation_id": "flute-v2-post-partner-api-keys",
+   "path": "/v2/partner/api-keys",
+   "query": [],
+   "request_body_required_flag": true,
+   "required_fields": [
+    "apiKeyName",
+    "merchantId"
+   ],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": true,
+     "examples": [],
+     "schema": "CreateApiKeyResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "partner",
+   "leaves": [],
+   "method": "DELETE",
+   "operation_id": "flute-v2-delete-partner-api-keys-clientid",
+   "path": "/v2/partner/api-keys/{clientId}",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
      "bodyless": true,
      "example": false,
      "examples": [],
      "schema": null,
+     "status": 204
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "partner",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-partner-merchants",
+   "path": "/v2/partner/merchants",
+   "query": [
+    {
+     "default": 0,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100000,
+     "minimum": 0,
+     "name": "pageIndex",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": 20,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100,
+     "minimum": 1,
+     "name": "pageSize",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": "merchantCompanyName",
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortBy",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": "desc",
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortOrder",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "search",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "merchantStatus",
+     "required": false,
+     "type": null
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "mccCode",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "createdFrom",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "createdTo",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "lastTransactionFrom",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "lastTransactionTo",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "Default",
+      "NewMerchantWithNoTransactions",
+      "NoMatches"
+     ],
+     "schema": "PageOfPartnerMerchantDto",
      "status": 200
     }
    ]
@@ -666,7 +576,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -766,6 +676,9 @@
     "/customerId",
     "/description",
     "/expiresOn",
+    "/extraFields/[]/description",
+    "/extraFields/[]/isRequired",
+    "/extraFields/[]/name",
     "/linkType",
     "/metadata",
     "/mode",
@@ -786,7 +699,7 @@
    "query": [],
    "request_body_required_flag": true,
    "required_fields": [
-    "paymentMethods"
+    "currencyCode"
    ],
    "responses": [
     {
@@ -855,6 +768,10 @@
     "/customerId",
     "/description",
     "/expiresOn",
+    "/extraFields/[]/description",
+    "/extraFields/[]/extraFieldId",
+    "/extraFields/[]/isRequired",
+    "/extraFields/[]/name",
     "/linkType",
     "/metadata",
     "/name",
@@ -931,401 +848,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
-     "minimum": 0,
-     "name": "pageIndex",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": 20,
-     "enum": null,
-     "format": "int32",
-     "maximum": 100,
-     "minimum": 1,
-     "name": "pageSize",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": true,
-     "enum": null,
-     "format": null,
-     "maximum": null,
-     "minimum": null,
-     "name": "asc",
-     "required": false,
-     "type": "boolean"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": null,
-     "maximum": null,
-     "minimum": null,
-     "name": "orderBy",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": null,
-     "maximum": null,
-     "minimum": null,
-     "name": "search",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "date-time",
-     "maximum": null,
-     "minimum": null,
-     "name": "createdFrom",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "date-time",
-     "maximum": null,
-     "minimum": null,
-     "name": "createdTo",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "uuid",
-     "maximum": null,
-     "minimum": null,
-     "name": "customerId",
-     "required": false,
-     "type": "string"
-    }
-   ],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "PageOfPaymentMethodResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "CreateAchPaymentMethodRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "payment-methods",
-   "leaves": [
-    "/accountHolderType",
-    "/accountNumber",
-    "/accountType",
-    "/companyName",
-    "/customerId",
-    "/name",
-    "/routingNumber",
-    "/taxId"
-   ],
-   "method": "POST",
-   "operation_id": "flute-v2-post-payment-methods-ach",
-   "path": "/v2/payment-methods/ach",
-   "query": [],
-   "request_body_required_flag": true,
-   "required_fields": [
-    "accountHolderType",
-    "accountNumber",
-    "accountType",
-    "routingNumber"
-   ],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "CreatePaymentMethodResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "CreateCardPaymentMethodRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "payment-methods",
-   "leaves": [
-    "/cardNumber",
-    "/customerId",
-    "/expirationMonth",
-    "/expirationYear",
-    "/paymentName",
-    "/securityCode"
-   ],
-   "method": "POST",
-   "operation_id": "flute-v2-post-payment-methods-cards",
-   "path": "/v2/payment-methods/cards",
-   "query": [],
-   "request_body_required_flag": true,
-   "required_fields": [
-    "cardNumber",
-    "expirationMonth",
-    "expirationYear"
-   ],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "CreatePaymentMethodResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "payment-methods",
-   "leaves": [],
-   "method": "DELETE",
-   "operation_id": "flute-v2-delete-payment-methods-paymentmethodid",
-   "path": "/v2/payment-methods/{paymentMethodId}",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "payment-methods",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-payment-methods-paymentmethodid",
-   "path": "/v2/payment-methods/{paymentMethodId}",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "ACH payment method (orphan, business)",
-      "Card payment method (customer-linked, default)"
-     ],
-     "schema": "PaymentMethodResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "UpdatePaymentMethodRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "payment-methods",
-   "leaves": [
-    "/paymentName"
-   ],
-   "method": "PATCH",
-   "operation_id": "flute-v2-patch-payment-methods-paymentmethodid",
-   "path": "/v2/payment-methods/{paymentMethodId}",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "payment-methods",
-   "leaves": [],
-   "method": "POST",
-   "operation_id": "flute-v2-post-payment-methods-paymentmethodid-set-default",
-   "path": "/v2/payment-methods/{paymentMethodId}/set-default",
-   "query": [
-    {
-     "default": null,
-     "enum": null,
-     "format": "uuid",
-     "maximum": null,
-     "minimum": null,
-     "name": "customerId",
-     "required": true,
-     "type": "string"
-    }
-   ],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": false,
-   "body_schema": "CreatePaymentSessionRequestDto",
-   "content_types": [
-    "application/json"
-   ],
-   "group": "payment-sessions",
-   "leaves": [
-    "/afterCompletionMessage",
-    "/amount",
-    "/customerHandling",
-    "/customerId",
-    "/expiresAt",
-    "/metadata",
-    "/mode",
-    "/pageName",
-    "/paymentMethods/ach/enabled",
-    "/paymentMethods/ach/fasterProcessing",
-    "/paymentMethods/ach/processorId",
-    "/paymentMethods/card/enabled",
-    "/paymentMethods/card/processorId",
-    "/paymentNotes",
-    "/referenceId",
-    "/returnUrl",
-    "/skipAddressVerification",
-    "/taxAmount",
-    "/taxMode",
-    "/taxRate",
-    "/tipAmount"
-   ],
-   "method": "POST",
-   "operation_id": "flute-v2-post-payment-sessions",
-   "path": "/v2/payment-sessions",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [],
-     "schema": "CreatePaymentSessionResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "payment-sessions",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-payment-sessions-paymentsessionid",
-   "path": "/v2/payment-sessions/{paymentSessionId}",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [],
-     "schema": "GetPaymentSessionResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "payment-sessions",
-   "leaves": [],
-   "method": "POST",
-   "operation_id": "flute-v2-post-payment-sessions-paymentsessionid-cancel",
-   "path": "/v2/payment-sessions/{paymentSessionId}/cancel",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "ping",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-ping",
-   "path": "/v2/ping",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": true,
-     "example": false,
-     "examples": [],
-     "schema": null,
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "pos",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-pos-transactions",
-   "path": "/v2/pos/transactions",
-   "query": [
-    {
-     "default": 0,
-     "enum": null,
-     "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -1364,7 +887,477 @@
     {
      "default": null,
      "enum": null,
-     "format": "uuid",
+     "format": "UUID",
+     "maximum": null,
+     "minimum": null,
+     "name": "customerId",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "paymentMethodType",
+     "required": false,
+     "type": null
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "search",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "createdFrom",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "ISO 8601 date-time",
+     "maximum": null,
+     "minimum": null,
+     "name": "createdTo",
+     "required": false,
+     "type": "string"
+    }
+   ],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "CardAndAch",
+      "Empty"
+     ],
+     "schema": "PageOfPaymentMethodResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "CreateAchPaymentMethodRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "payment-methods",
+   "leaves": [
+    "/accountHolderType",
+    "/accountNumber",
+    "/accountRoutingNumber",
+    "/accountType",
+    "/companyName",
+    "/customerId",
+    "/paymentMethodName",
+    "/taxId"
+   ],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-methods-ach",
+   "path": "/v2/payment-methods/ach",
+   "query": [],
+   "request_body_required_flag": true,
+   "required_fields": [
+    "accountHolderType",
+    "accountNumber",
+    "accountRoutingNumber",
+    "accountType",
+    "paymentMethodName"
+   ],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": true,
+     "examples": [],
+     "schema": "PaymentMethodResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "CreateCardPaymentMethodRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "payment-methods",
+   "leaves": [
+    "/billingAddress/addressLine1",
+    "/billingAddress/countryCode",
+    "/billingAddress/postalCode",
+    "/cardNumber",
+    "/cardholderFirstName",
+    "/cardholderLastName",
+    "/customerId",
+    "/expirationMonth",
+    "/expirationYear",
+    "/paymentMethodName",
+    "/securityCode"
+   ],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-methods-card",
+   "path": "/v2/payment-methods/card",
+   "query": [],
+   "request_body_required_flag": true,
+   "required_fields": [
+    "cardNumber",
+    "expirationMonth",
+    "expirationYear",
+    "paymentMethodName",
+    "securityCode"
+   ],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": true,
+     "examples": [],
+     "schema": "PaymentMethodResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "payment-methods",
+   "leaves": [],
+   "method": "DELETE",
+   "operation_id": "flute-v2-delete-payment-methods-paymentmethodid",
+   "path": "/v2/payment-methods/{paymentMethodId}",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": true,
+     "example": false,
+     "examples": [],
+     "schema": null,
+     "status": 204
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "payment-methods",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-payment-methods-paymentmethodid",
+   "path": "/v2/payment-methods/{paymentMethodId}",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "AchOrphanBusiness",
+      "CardCustomerLinkedDefault"
+     ],
+     "schema": "PaymentMethodResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "UpdatePaymentMethodRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "payment-methods",
+   "leaves": [
+    "/paymentMethodName"
+   ],
+   "method": "PATCH",
+   "operation_id": "flute-v2-patch-payment-methods-paymentmethodid",
+   "path": "/v2/payment-methods/{paymentMethodId}",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": true,
+     "examples": [],
+     "schema": "PaymentMethodResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "payment-methods",
+   "leaves": [],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-methods-paymentmethodid-set-default",
+   "path": "/v2/payment-methods/{paymentMethodId}/set-default",
+   "query": [
+    {
+     "default": null,
+     "enum": null,
+     "format": "UUID",
+     "maximum": null,
+     "minimum": null,
+     "name": "customerId",
+     "required": true,
+     "type": "string"
+    }
+   ],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": true,
+     "example": false,
+     "examples": [],
+     "schema": null,
+     "status": 204
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "CreateCheckoutSessionRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "payment-sessions",
+   "leaves": [
+    "/baseAmount",
+    "/customerHandling",
+    "/customerId",
+    "/expiresOn",
+    "/extraFields/[]/description",
+    "/extraFields/[]/isRequired",
+    "/extraFields/[]/name",
+    "/metadata",
+    "/pageName",
+    "/paymentMethods/ach/enabled",
+    "/paymentMethods/ach/fasterProcessing",
+    "/paymentMethods/ach/processorId",
+    "/paymentMethods/card/enabled",
+    "/paymentMethods/card/processorId",
+    "/paymentSessionMode",
+    "/referenceId",
+    "/returnUrl",
+    "/skipAddressVerification",
+    "/taxAmount",
+    "/taxMode",
+    "/taxRate",
+    "/tipAmount"
+   ],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-sessions-checkout",
+   "path": "/v2/payment-sessions/checkout",
+   "query": [],
+   "request_body_required_flag": true,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "Created"
+     ],
+     "schema": "PaymentSessionResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": false,
+   "body_schema": "CreateElementsSessionRequestDto",
+   "content_types": [
+    "application/json"
+   ],
+   "group": "payment-sessions",
+   "leaves": [
+    "/baseAmount",
+    "/customerHandling",
+    "/customerId",
+    "/expiresOn",
+    "/metadata",
+    "/paymentMethods/ach/enabled",
+    "/paymentMethods/ach/fasterProcessing",
+    "/paymentMethods/ach/processorId",
+    "/paymentMethods/card/enabled",
+    "/paymentMethods/card/processorId",
+    "/paymentSessionMode",
+    "/referenceId",
+    "/skipAddressVerification",
+    "/taxAmount",
+    "/taxMode",
+    "/taxRate",
+    "/tipAmount"
+   ],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-sessions-elements",
+   "path": "/v2/payment-sessions/elements",
+   "query": [],
+   "request_body_required_flag": true,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "Created"
+     ],
+     "schema": "PaymentSessionResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "payment-sessions",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-payment-sessions-paymentsessionid",
+   "path": "/v2/payment-sessions/{paymentSessionId}",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "CompletedElements",
+      "CreatedCheckout"
+     ],
+     "schema": "PaymentSessionResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "payment-sessions",
+   "leaves": [],
+   "method": "POST",
+   "operation_id": "flute-v2-post-payment-sessions-paymentsessionid-cancel",
+   "path": "/v2/payment-sessions/{paymentSessionId}/cancel",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": true,
+     "example": false,
+     "examples": [],
+     "schema": null,
+     "status": 204
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "ping",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-ping",
+   "path": "/v2/ping",
+   "query": [],
+   "request_body_required_flag": null,
+   "required_fields": [],
+   "responses": [
+    {
+     "bodyless": false,
+     "example": false,
+     "examples": [
+      "MerchantProduction",
+      "MerchantSandbox",
+      "MerchantUnderPartner",
+      "Partner"
+     ],
+     "schema": "PingResponseDto",
+     "status": 200
+    }
+   ]
+  },
+  {
+   "additional_properties": null,
+   "body_schema": null,
+   "content_types": [],
+   "group": "pos",
+   "leaves": [],
+   "method": "GET",
+   "operation_id": "flute-v2-get-pos-transactions",
+   "path": "/v2/pos/transactions",
+   "query": [
+    {
+     "default": 0,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100000,
+     "minimum": 0,
+     "name": "pageIndex",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": 20,
+     "enum": null,
+     "format": "int32",
+     "maximum": 100,
+     "minimum": 1,
+     "name": "pageSize",
+     "required": false,
+     "type": "integer"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortBy",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": "desc",
+     "enum": null,
+     "format": null,
+     "maximum": null,
+     "minimum": null,
+     "name": "sortOrder",
+     "required": false,
+     "type": "string"
+    },
+    {
+     "default": null,
+     "enum": null,
+     "format": "UUID",
      "maximum": null,
      "minimum": null,
      "name": "terminalId",
@@ -1374,7 +1367,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "fromDate",
@@ -1384,7 +1377,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "toDate",
@@ -1394,10 +1387,10 @@
     {
      "default": null,
      "enum": [
-      "InProgress",
-      "Completed",
       "Cancelled",
-      "Failed"
+      "Completed",
+      "Failed",
+      "InProgress"
      ],
      "format": null,
      "maximum": null,
@@ -1583,7 +1576,7 @@
      "example": false,
      "examples": [],
      "schema": null,
-     "status": 200
+     "status": 204
     }
    ]
   },
@@ -1591,11 +1584,11 @@
    "additional_properties": null,
    "body_schema": null,
    "content_types": [],
-   "group": "pricing-templates",
+   "group": "settings",
    "leaves": [],
    "method": "GET",
-   "operation_id": "flute-v2-get-pricing-templates",
-   "path": "/v2/pricing-templates",
+   "operation_id": "flute-v2-get-settings-locations",
+   "path": "/v2/settings/locations",
    "query": [],
    "request_body_required_flag": null,
    "required_fields": [],
@@ -1604,11 +1597,11 @@
      "bodyless": false,
      "example": false,
      "examples": [
-      "AllFields",
-      "NoTemplates",
-      "SeveralTemplates"
+      "MultipleLocations",
+      "NoLocations",
+      "SingleLocation"
      ],
-     "schema": "ListPricingTemplatesResponseDto",
+     "schema": "ListLocationsResponseDto",
      "status": 200
     }
    ]
@@ -1620,30 +1613,8 @@
    "group": "settings",
    "leaves": [],
    "method": "GET",
-   "operation_id": "flute-v2-get-settings-contact-information",
-   "path": "/v2/settings/contact-information",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": true,
-     "examples": [],
-     "schema": "ContactInfoResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "settings",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-settings-payment-config",
-   "path": "/v2/settings/payment-config",
+   "operation_id": "flute-v2-get-settings-payment-configuration",
+   "path": "/v2/settings/payment-configuration",
    "query": [],
    "request_body_required_flag": null,
    "required_fields": [],
@@ -1676,8 +1647,11 @@
    "responses": [
     {
      "bodyless": false,
-     "example": true,
-     "examples": [],
+     "example": false,
+     "examples": [
+      "Configured",
+      "Unconfigured"
+     ],
      "schema": "TransactionAutofillResponseDto",
      "status": 200
     }
@@ -1693,10 +1667,9 @@
    "leaves": [
     "/level2Settings/taxRate",
     "/level3Settings/dutyChargeRate",
-    "/level3Settings/product/code",
-    "/level3Settings/product/description",
-    "/level3Settings/product/discountPercentage",
+    "/level3Settings/product/discountRate",
     "/level3Settings/product/measurementUnit",
+    "/level3Settings/product/productCode",
     "/level3Settings/product/productName",
     "/level3Settings/product/quantity",
     "/level3Settings/product/unitPrice",
@@ -1710,10 +1683,14 @@
    "required_fields": [],
    "responses": [
     {
-     "bodyless": true,
+     "bodyless": false,
      "example": false,
-     "examples": [],
-     "schema": null,
+     "examples": [
+      "ClearAField",
+      "FullUpdate",
+      "PartialUpdate"
+     ],
+     "schema": "TransactionAutofillResponseDto",
      "status": 200
     }
    ]
@@ -1732,7 +1709,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -1771,7 +1748,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "fromDate",
@@ -1781,7 +1758,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "toDate",
@@ -1882,7 +1859,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -1921,9 +1898,9 @@
     {
      "default": null,
      "enum": [
-      "Ready",
       "Busy",
-      "Offline"
+      "Offline",
+      "Ready"
      ],
      "format": null,
      "maximum": null,
@@ -1935,8 +1912,8 @@
     {
      "default": null,
      "enum": [
-      "Standalone",
-      "SemiIntegrated"
+      "SemiIntegrated",
+      "Standalone"
      ],
      "format": null,
      "maximum": null,
@@ -1948,8 +1925,8 @@
     {
      "default": null,
      "enum": [
-      "Online",
-      "Offline"
+      "Offline",
+      "Online"
      ],
      "format": null,
      "maximum": null,
@@ -2040,7 +2017,7 @@
      "default": 0,
      "enum": null,
      "format": "int32",
-     "maximum": null,
+     "maximum": 100000,
      "minimum": 0,
      "name": "pageIndex",
      "required": false,
@@ -2079,7 +2056,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "fromDate",
@@ -2089,7 +2066,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "date-time",
+     "format": "ISO 8601 date-time",
      "maximum": null,
      "minimum": null,
      "name": "toDate",
@@ -2109,7 +2086,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "uuid",
+     "format": "UUID",
      "maximum": null,
      "minimum": null,
      "name": "sourceId",
@@ -2119,7 +2096,7 @@
     {
      "default": null,
      "enum": null,
-     "format": "uuid",
+     "format": "UUID",
      "maximum": null,
      "minimum": null,
      "name": "batchId",
@@ -2168,20 +2145,10 @@
     {
      "default": null,
      "enum": null,
-     "format": "uuid",
+     "format": "UUID",
      "maximum": null,
      "minimum": null,
      "name": "customerId",
-     "required": false,
-     "type": "string"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "uuid",
-     "maximum": null,
-     "minimum": null,
-     "name": "merchantId",
      "required": false,
      "type": "string"
     },
@@ -2338,6 +2305,9 @@
     "/discountRate",
     "/pricingType",
     "/surchargeRate",
+    "/taxAmount",
+    "/taxMode",
+    "/taxRate",
     "/tipAmount",
     "/tipRate"
    ],
@@ -2589,7 +2559,7 @@
      "example": false,
      "examples": [],
      "schema": null,
-     "status": 200
+     "status": 204
     }
    ]
   },
@@ -2618,128 +2588,6 @@
       "TipAdjusted"
      ],
      "schema": "GetTransactionResponseDtoFull",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "users",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-users",
-   "path": "/v2/users",
-   "query": [
-    {
-     "default": 0,
-     "enum": null,
-     "format": "int32",
-     "maximum": null,
-     "minimum": 0,
-     "name": "pageIndex",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": 20,
-     "enum": null,
-     "format": "int32",
-     "maximum": 100,
-     "minimum": 1,
-     "name": "pageSize",
-     "required": false,
-     "type": "integer"
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": null,
-     "maximum": null,
-     "minimum": null,
-     "name": "userType",
-     "required": false,
-     "type": null
-    },
-    {
-     "default": null,
-     "enum": null,
-     "format": "email",
-     "maximum": null,
-     "minimum": null,
-     "name": "email",
-     "required": false,
-     "type": "string"
-    }
-   ],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "AllFields",
-      "ByEmail",
-      "MerchantToken",
-      "NoResults",
-      "PartnerToken",
-      "PartnerUsersOnly"
-     ],
-     "schema": "PageOfListUsersResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "users",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-users-userid-schedule-as",
-   "path": "/v2/users/{userId}/schedule-as",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "AllFields",
-      "NoScheduleAs",
-      "SeveralScheduleAs"
-     ],
-     "schema": "ListScheduleAsResponseDto",
-     "status": 200
-    }
-   ]
-  },
-  {
-   "additional_properties": null,
-   "body_schema": null,
-   "content_types": [],
-   "group": "users",
-   "leaves": [],
-   "method": "GET",
-   "operation_id": "flute-v2-get-users-userid-split-profiles",
-   "path": "/v2/users/{userId}/split-profiles",
-   "query": [],
-   "request_body_required_flag": null,
-   "required_fields": [],
-   "responses": [
-    {
-     "bodyless": false,
-     "example": false,
-     "examples": [
-      "AllFields",
-      "NoSplitProfiles",
-      "SeveralSplitProfiles"
-     ],
-     "schema": "ListSplitProfilesResponseDto",
      "status": 200
     }
    ]

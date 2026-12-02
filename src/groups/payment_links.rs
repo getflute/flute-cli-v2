@@ -1,16 +1,16 @@
 //! `payment-links`: create, get, list, update, delete, share.
 //!
-//! Two things here are unlike the rest of the API. `delete` and `share` answer
-//! **204** where every other write answers 200, so there is no body to parse
-//! on either. And `update` is documented as an RFC 7396 merge patch, where an
-//! explicit `null` clears a clearable field — a capability an omitted key
-//! cannot express, and the reason an empty value is spelt the way it is.
+//! Two things here shape the commands. `delete` and `share` answer **204**, so
+//! there is no body to parse on either. And `update` is documented as an RFC
+//! 7396 merge patch, where an explicit `null` clears a clearable field — a
+//! capability an omitted key cannot express, and the reason an empty value is
+//! spelt the way it is.
 
 use crate::Ctx;
 use crate::api::ApiPath;
 use crate::cli::common::{self, PaginationArgs, TaxMode};
 use crate::cli::money::{
-    self, PatchNumber, parse_amount, parse_amount_patch, parse_rate, parse_rate_patch,
+    self, PatchNumber, parse_amount, parse_amount_patch, parse_tax_rate, parse_tax_rate_patch,
     to_amount_number,
 };
 use crate::cli::render::{self, Cell, Column, Resource};
@@ -68,7 +68,7 @@ pub enum TaxModePatch {
 }
 
 fn parse_tax_mode_patch(raw: &str) -> Result<TaxModePatch, String> {
-    if raw.trim().is_empty() {
+    if common::blank(raw) {
         return Ok(TaxModePatch::Clear);
     }
     <TaxMode as clap::ValueEnum>::from_str(raw.trim(), true).map(TaxModePatch::Set)
@@ -114,10 +114,10 @@ impl Clearable {
 /// The API answers anything else with a 400: a word or a bare date with a
 /// .NET conversion error that names no flag, and a date-time without the `Z`
 /// or with an offset as not a UTC date-time. Whether it is in the future is
-/// left to the server, whose clock decides it. An empty value passes through,
+/// left to the server, whose clock decides it. A blank value passes through,
 /// because on `update` it is the removal.
 pub(crate) fn parse_utc_expiry(raw: &str) -> Result<String> {
-    if raw.is_empty() || is_utc_date_time(raw) {
+    if common::blank(raw) || is_utc_date_time(raw) {
         return Ok(raw.to_string());
     }
     anyhow::bail!("expected a UTC date-time in ISO 8601 ending in Z, e.g. 2030-09-15T00:00:00Z")
@@ -240,7 +240,7 @@ pub struct CreatePaymentLinkArgs {
     pub tax_amount: Option<Decimal>,
     /// Tax as a percentage, e.g. `8.5` for 8.5%. The API requires `--tax-mode`
     /// with exactly one of `--tax-rate` or `--tax-amount`.
-    #[arg(long, value_parser = parse_rate, value_name = "TAX_RATE", allow_negative_numbers = true)]
+    #[arg(long, value_parser = parse_tax_rate, value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<Decimal>,
     /// Whether the tax is added to the amount (`exclusive`) or included in it
     /// (`inclusive`). Sent with exactly one of `--tax-rate` or `--tax-amount`.
@@ -333,7 +333,7 @@ pub struct UpdatePaymentLinkArgs {
           value_name = "TAX_AMOUNT", allow_negative_numbers = true)]
     pub tax_amount: Option<PatchNumber>,
     /// New tax as a percentage, e.g. `8.5` for 8.5%. Sent with `--tax-mode`.
-    #[arg(long, value_parser = parse_rate_patch, id = "update_link_tax_rate",
+    #[arg(long, value_parser = parse_tax_rate_patch, id = "update_link_tax_rate",
           value_name = "TAX_RATE", allow_negative_numbers = true)]
     pub tax_rate: Option<PatchNumber>,
     /// New tax mode, `exclusive` or `inclusive`. Sent with exactly one of
@@ -454,11 +454,7 @@ pub fn build_create_payment_link_body(args: &CreatePaymentLinkArgs) -> Result<Va
         common::set_ach_faster_processing(&mut methods, true);
     }
     body.insert("paymentMethods".into(), Value::Object(methods));
-    if args
-        .currency_code
-        .as_ref()
-        .is_none_or(|s| s.trim().is_empty())
-    {
+    if common::given(&args.currency_code).is_none() {
         anyhow::bail!(
             "--currency-code is required, e.g. `--currency-code USD`. The schema \
              marks it optional and the API does not."
@@ -596,7 +592,7 @@ pub fn build_update_payment_link_body(args: &UpdatePaymentLinkArgs) -> Result<Va
 /// so a share without `--consent` is refused here, naming the flag, and the
 /// body always carries `true`.
 pub fn build_share_payment_link_body(args: &SharePaymentLinkArgs) -> Result<Value> {
-    if args.recipient.trim().is_empty() {
+    if common::blank(&args.recipient) {
         anyhow::bail!("--recipient is required: a share has to go somewhere");
     }
     if !args.has_customer_consent {

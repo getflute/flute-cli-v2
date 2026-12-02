@@ -1,11 +1,12 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 456
 expression: "render::detail_table(r.resource, &object_for(r))"
 ---
-paymentMethodId:   6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b
-type:              Card
-name:              My Visa Card
-card.cardMask:     ************1111
-ach.accountNumber: —
-isDefault:         yes
-customerId:        588f57a5-fe6a-4844-851e-e98914e81980
+paymentMethodId:                6e22f0f3-f3ed-407c-a46f-ec9cffde5d5b
+paymentMethodType:              Card
+paymentMethodName:              My Visa Card
+cardDetails.maskedCardNumber:   ************1111
+achDetails.maskedAccountNumber: —
+isDefault:                      yes
+customerId:                     588f57a5-fe6a-4844-851e-e98914e81980

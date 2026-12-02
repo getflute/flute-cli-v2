@@ -200,6 +200,7 @@ pub async fn dispatch(ctx: &Ctx, command: TransactionsCommand) -> Result<()> {
                 ("--tip-rate", args.tip_rate),
                 ("--discount-rate", args.discount_rate),
                 ("--surcharge-rate", args.surcharge_rate),
+                ("--tax-rate", args.tax_rate),
             ]);
             let body = build_calculate_amount_body(&args)?;
             let resp = ctx

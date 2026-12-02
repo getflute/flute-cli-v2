@@ -1,5 +1,6 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 Create a new customer (POST /v2/customers)
@@ -11,6 +12,8 @@ Options:
           Customer first name (required)
       --last-name <LAST_NAME>
           Customer last name (required)
+      --external-id <EXTERNAL_ID>
+          The merchant's own reference for the customer. Set on create only: it cannot be changed afterward
       --company <COMPANY>
           Customer company name
       --email <EMAIL>

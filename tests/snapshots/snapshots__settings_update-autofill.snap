@@ -1,5 +1,6 @@
 ---
 source: tests/snapshots.rs
+assertion_line: 98
 expression: help_for(&args)
 ---
 Update the level 2 and level 3 autofill values (PATCH /v2/settings/transaction-autofill)
@@ -31,7 +32,7 @@ Options:
       --product-quantity <QUANTITY>
           Default quantity
 
-      --product-discount <DISCOUNT_PERCENTAGE>
+      --product-discount <DISCOUNT_RATE>
           Default product discount, as a percentage
 
       --clear <FIELD>

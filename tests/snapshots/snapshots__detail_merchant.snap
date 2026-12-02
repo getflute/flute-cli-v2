@@ -1,0 +1,15 @@
+---
+source: tests/snapshots.rs
+assertion_line: 456
+expression: "render::detail_table(r.resource, &object_for(r))"
+---
+merchantId:              8db2ff47-b143-4adb-ab58-a11111111111
+merchantCompanyName:     Peppared Street Cafe
+merchantStatus:          Active
+mccCode:                 5734
+contactFirstName:        Alexandro
+contactLastName:         Peppared
+apiKeyCount:             1
+transactionCount30Days:  3
+transactionVolume30Days: 42.50
+lastTransactionOn:       2026-11-12T09:00:00Z

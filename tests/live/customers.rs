@@ -56,8 +56,8 @@ fn live_customer_list_filtered_by_email() {
         .success();
 }
 
-/// `update` and `delete` both answer 200 with **no body**, so the only way to
-/// see that the update took is to read the customer back.
+/// `update` answers 200 and `delete` 204, both with **no body**, so the only
+/// way to see that the update took is to read the customer back.
 #[test]
 #[ignore = "live sandbox; opt in with --ignored"]
 fn live_customer_update_then_delete() {

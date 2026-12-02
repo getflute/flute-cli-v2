@@ -110,7 +110,12 @@ pub enum Command {
         #[command(subcommand)]
         command: crate::groups::settings::SettingsCommand,
     },
-    /// Merchant API key operations (create, list, revoke).
+    /// The merchants a partner account manages (list).
+    Merchants {
+        #[command(subcommand)]
+        command: crate::groups::merchants::MerchantsCommand,
+    },
+    /// Partner API key operations on managed merchants (create, list, revoke).
     ApiKeys {
         #[command(subcommand)]
         command: crate::groups::api_keys::ApiKeysCommand,

@@ -40,7 +40,7 @@ fn live_settings_contact_info() {
     account(Merchant);
     let info = json(&["settings", "contact-info"]);
     assert_eq!(info["object"], "contact_info");
-    assert!(info["data"]["contactInfos"].is_array(), "{info}");
+    assert!(info["data"]["items"].is_array(), "{info}");
 }
 
 #[test]
